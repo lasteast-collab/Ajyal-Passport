@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#62e3d1"/><stop offset=".55" stop-color="#14b0a0"/><stop offset="1" stop-color="#0f7069"/></radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="#0a1636"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#dcae2f" stroke-width="3" stroke-dasharray="6 5"/>
+  <circle cx="100" cy="92" r="52" fill="url(#g)"/>
+  <g fill="none" stroke="#ecfdfa" stroke-opacity=".55" stroke-width="2">
+    <ellipse cx="100" cy="92" rx="22" ry="52"/><path d="M48 92h104M55 66h90M55 118h90"/>
+  </g>
+  <path d="M60 64c-6 7 6 14 14 10s14-3 18 3-2 12 6 15 12-6 18-1" fill="none" stroke="#f9efc9" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+  <path d="M34 120 C 60 40, 140 30, 168 78" fill="none" stroke="#dcae2f" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/>
+  <path d="M168 78 l-12 -2 l5 -5 z M168 78 l-3 -12 l-4 7 z" fill="#dcae2f"/>
+  <rect x="38" y="134" width="124" height="34" rx="6" fill="#dcae2f"/>
+  <text x="100" y="159" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="25" fill="#0a1636" letter-spacing="3">AJYAL</text>
+</svg>

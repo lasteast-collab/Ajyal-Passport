@@ -1,0 +1,9 @@
+{
+  "name": "Ajyal High School Passport",
+  "short_name": "Ajyal Passport",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1636",
+  "theme_color": "#0a1636",
+  "icons": [{ "src": "/brand/app-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
