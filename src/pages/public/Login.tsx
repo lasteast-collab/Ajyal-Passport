@@ -50,6 +50,12 @@ export default function Login() {
   useEffect(() => { if (profile) nav(next && next.startsWith('/') ? next : homeFor(profile.role), { replace: true }); }, [profile, next, nav]);
 
   const passwordMode = staff || usePassword || selfOn === false;
+  const groups: [string, ClassOpt[]][] = [];
+  for (const c of classes) {
+    const g = c.grade ?? '';
+    const last = groups[groups.length - 1];
+    if (last && last[0] === g) last[1].push(c); else groups.push([g, [c]]);
+  }
 
   async function submitPassword(e: FormEvent) {
     e.preventDefault();
@@ -104,23 +110,25 @@ export default function Login() {
               <Field label={t('first_name')}><Input autoComplete="given-name" required minLength={2} maxLength={40} value={first} onChange={(e) => setFirst(e.target.value)} className="text-lg" /></Field>
               <Field label={t('last_name')}><Input autoComplete="family-name" required minLength={2} maxLength={40} value={last} onChange={(e) => setLast(e.target.value)} className="text-lg" /></Field>
             </div>
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-navy-800">{t('choose_class')}</legend>
+            <Field label={t('choose_class')}>
               {classes.length === 0 ? (
                 <p className="rounded-xl bg-gold-50 p-3 text-sm text-gold-800">{t('no_classes_yet')}</p>
               ) : (
-                <div role="radiogroup" className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
-                  {classes.map((c) => (
-                    <button key={c.id} type="button" role="radio" aria-checked={classId === c.id} onClick={() => { setClassId(c.id); setErr(''); }}
-                      className={cx('rounded-2xl border-2 px-3 py-3 text-center font-semibold transition',
-                        classId === c.id ? 'border-turq-500 bg-turq-50 text-turq-800 shadow-sm' : 'border-navy-100 bg-white text-navy-800 hover:border-turq-300')}>
-                      <span className="block text-base leading-tight">{c.name}</span>
-                      {c.grade && <span className="block text-xs font-normal text-slate-500">{t('grade')} {c.grade}</span>}
-                    </button>
-                  ))}
+                <div className="relative">
+                  <select value={classId} required onChange={(e) => { setClassId(e.target.value); setErr(''); }}
+                    className={cx('w-full appearance-none rounded-2xl border-2 bg-white py-3.5 pe-12 ps-4 text-lg font-semibold transition focus:border-turq-500 focus:outline-none focus:ring-4 focus:ring-turq-100',
+                      classId ? 'border-turq-500 text-turq-800' : 'border-navy-100 text-navy-500')}>
+                    <option value="" disabled>🏫 {t('select_class')}</option>
+                    {groups.map(([grade, list]) => (
+                      <optgroup key={grade} label={grade ? `${t('grade')} ${grade}` : t('classes')}>
+                        {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <span aria-hidden className="pointer-events-none absolute inset-y-0 end-4 flex items-center text-xl text-navy-400">▾</span>
                 </div>
               )}
-            </fieldset>
+            </Field>
             {needCode && <Field label={t('access_code')}><Input dir="ltr" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} required /></Field>}
             <ErrorBox>{err}</ErrorBox>
             <Button type="submit" variant="turq" className="w-full text-lg" loading={busy} disabled={classes.length === 0}>🧳 {t('start_journey')}</Button>

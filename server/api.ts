@@ -103,7 +103,7 @@ export function createApi(deps: ApiDeps) {
     const r = await asOwner(pool, async (c) => {
       const s = (await c.query(`select student_self_signin, access_code_required from public.app_settings where id = 1`)).rows[0] ?? {};
       const list = s.student_self_signin
-        ? (await c.query(`select id, name, grade from public.classes order by grade nulls last, name`)).rows
+        ? (await c.query(`select id, name, grade from public.classes order by nullif(regexp_replace(coalesce(grade, name), '\\D', '', 'g'), '')::int nulls last, name`)).rows
         : [];
       return { enabled: !!s.student_self_signin, access_code_required: !!s.access_code_required, classes: list };
     });

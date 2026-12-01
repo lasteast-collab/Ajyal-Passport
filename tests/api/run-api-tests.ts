@@ -221,6 +221,8 @@ await test('avatars: students pick only from the approved set, and only their ow
 await test('student self sign-in: class list is public; name + class creates or reopens one passport', async () => {
   const cl = await req('auth/classes');
   eq(cl.status, 200); eq(cl.body.data.enabled, true);
+  const names = (cl.body.data.classes as { name: string }[]).map((c) => c.name);
+  eq(names.filter((n) => /^\d+[A-C]$/.test(n)), ['7A', '7B', '7C', '8A', '8B', '8C', '9A', '9B', '9C', '10A', '10B', '10C', '11A', '11B', '12A', '12B']);
   const byName = (n: string) => (cl.body.data.classes as { id: string; name: string }[]).find((c) => c.name === n)!.id;
   const c10a = byName('10A'), c10b = byName('10B');
   const self = async (first: string, last: string, class_id: string, extra: Record<string, unknown> = {}) => {
@@ -253,6 +255,11 @@ await test('student self sign-in: class list is public; name + class creates or 
   const ar = await self('أحمد', 'يافاوي', c10a);
   eq(ar.r.body.created, true);
   eq((await self('احمد', 'يافاوي', c10a)).r.body.user.id, ar.r.body.user.id);
+  // A student in a newly added class (7A) can take part in the event
+  const seventh = await self('Rami', 'Odeh', byName('7A'));
+  const tok = (await owner(`select t.token from station_qr_tokens t join stations s on s.id = t.station_id join countries c on c.id = s.country_id where c.iso2 = 'IT'`))[0].token;
+  const rs = await rpc(seventh.jar, 'resolve_station', { p_code: tok });
+  assert(rs.data && !rs.error, '7A student can scan: ' + JSON.stringify(rs));
   // Password login stays impossible for a self-registered student
   const uname = (await owner(`select username from profiles where id = $1`, [id]))[0].username;
   eq((await login(uname, 'anything-at-all')).r.body.error.message, 'invalid_credentials');
