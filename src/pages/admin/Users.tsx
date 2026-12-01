@@ -63,7 +63,7 @@ export function CredentialsModal({ creds, onClose }: { creds: Created[]; onClose
 
 export default function Users({ role }: { role: 'student' | 'teacher' }) {
   const { t } = useI18n();
-  const list = useAsync(() => q<Row[]>(backend.from('profiles').select('*, class_members(class_id, classes(name))').eq('role', role).order('last_name') as never), [role]);
+  const list = useAsync(() => q<Row[]>(backend.from('profiles').select('*, class_members(class_id, classes(name))').in('role', role === 'student' ? ['student'] : ['teacher', 'admin']).order('last_name') as never), [role]);
   const classes = useAsync(() => q<{ id: string; name: string }[]>(backend.from('classes').select('id, name').order('name') as never));
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('');
@@ -112,7 +112,8 @@ export default function Users({ role }: { role: 'student' | 'teacher' }) {
             <thead><tr><th>{t('name')}</th><th>{t('username')}</th><th>{t('classes')}</th>{role === 'student' && <th>{t('passport_no')}</th>}<th>{t('status')}</th><th>{t('actions')}</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.id} className={cx(!r.is_active && 'opacity-60')}>
-                <td className="font-medium">{r.first_name} {r.last_name}{r.nickname && <span className="text-slate-400"> · {r.nickname}</span>}</td>
+                <td className="font-medium">{r.first_name} {r.last_name}{r.nickname && <span className="text-slate-400"> · {r.nickname}</span>}
+                  {role !== 'student' && <span className={cx('chip ms-2', r.role === 'admin' ? 'bg-gold-100 text-gold-800' : 'bg-turq-50 text-turq-800')}>{r.role === 'admin' ? t('role_admin') : t('role_teacher')}</span>}</td>
                 <td className="font-mono text-xs" dir="ltr">{r.username}</td>
                 <td>{r.class_members.map((m) => m.classes.name).join(', ')}</td>
                 {role === 'student' && <td className="font-mono text-xs">{r.passport_number}</td>}
@@ -147,12 +148,14 @@ function AddUserModal({ role, classes, onClose, onCreate }: { role: string; clas
   const set = (k: keyof NewUser) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setU({ ...u, [k]: e.target.value });
   return (
     <Modal open onClose={onClose} title={role === 'student' ? t('add_student') : t('add_teacher')}
-      footer={<Button variant="turq" loading={busy} disabled={!u.first_name} onClick={async () => { setBusy(true); setErr(''); try { await onCreate(u); } catch (e) { setErr(edgeError(e, t as never)); } finally { setBusy(false); } }}>{t('create')}</Button>}>
+      footer={<Button variant="turq" loading={busy} disabled={!u.first_name} onClick={async () => { setBusy(true); setErr(''); try { await onCreate(u.role === 'admin' ? { ...u, class_name: '' } : u); } catch (e) { setErr(edgeError(e, t as never)); } finally { setBusy(false); } }}>{t('create')}</Button>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t('first_name')}><Input value={u.first_name} onChange={set('first_name')} required /></Field>
         <Field label={t('last_name')}><Input value={u.last_name} onChange={set('last_name')} /></Field>
         <Field label={`${t('nickname')} (${t('optional')})`}><Input value={u.nickname ?? ''} onChange={set('nickname')} /></Field>
-        <Field label={t('class')}><Input list="class-list" value={u.class_name} onChange={set('class_name')} /><datalist id="class-list">{classes.map((c) => <option key={c.id} value={c.name} />)}</datalist></Field>
+        {role !== 'student' && <Field label={t('role')}><Select value={u.role} onChange={set('role')}>
+          <option value="teacher">{t('role_teacher')}</option><option value="admin">{t('role_admin')}</option></Select></Field>}
+        {u.role !== 'admin' && <Field label={t('class')}><Input list="class-list" value={u.class_name} onChange={set('class_name')} /><datalist id="class-list">{classes.map((c) => <option key={c.id} value={c.name} />)}</datalist></Field>}
         <Field label={`${t('username')} (${t('optional')})`}><Input dir="ltr" value={u.username ?? ''} onChange={set('username')} /></Field>
         <Field label={`${t('password')} (${t('optional')})`}><Input dir="ltr" value={u.password ?? ''} onChange={set('password')} /></Field>
       </div>
@@ -171,7 +174,8 @@ function ImportModal({ role, onClose, onCreate }: { role: string; onClose: () =>
     try {
       const data = await parseSpreadsheet(f);
       setRows(data.map((r) => ({ first_name: r.first_name ?? r.firstname ?? r['first name'] ?? r.name ?? '', last_name: r.last_name ?? r.lastname ?? r.surname ?? '',
-        class_name: r.class ?? r.class_name ?? '', username: r.username ?? '', password: r.password ?? '', nickname: r.nickname ?? '', role })).filter((r) => r.first_name));
+        class_name: r.class ?? r.class_name ?? '', username: r.username ?? '', password: r.password ?? '', nickname: r.nickname ?? '',
+        role: role !== 'student' && String(r.role ?? '').toLowerCase() === 'admin' ? 'admin' : role })).filter((r) => r.first_name));
     } catch (e) { setErr((e as Error).message); }
   }
   return (
