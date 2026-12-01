@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../lib/i18n';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { rpc, errorText } from '../../lib/api';
 import { q } from '../../lib/hooks';
 import { invalidateBranding } from '../../components/Brand';
@@ -17,13 +17,13 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
-  useEffect(() => { supabase.from('app_settings').select('school_name, default_language, school_logo_url, event_logo_url, access_code_required').eq('id', 1).single().then(({ data }) => setS(data as S)); }, []);
+  useEffect(() => { backend.from('app_settings').select('school_name, default_language, school_logo_url, event_logo_url, access_code_required').eq('id', 1).single().then(({ data }) => setS(data as S)); }, []);
   if (!s) return <PageLoader />;
   async function save() {
     setBusy(true); setErr(''); setOk('');
     try {
       const { access_code_required: _a, ...rest } = s!; void _a;
-      await q(supabase.from('app_settings').update(rest).eq('id', 1) as never);
+      await q(backend.from('app_settings').update(rest).eq('id', 1) as never);
       await rpc('admin_set_access_code', { p_required: s!.access_code_required, p_code: code || null });
       invalidateBranding(); setCode(''); setOk(t('saved'));
     } catch (e) { setErr(errorText(e, t)); } finally { setBusy(false); }

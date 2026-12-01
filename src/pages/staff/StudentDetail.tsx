@@ -3,7 +3,7 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useI18n, type Translatable } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
 import { useAsync, usePassport, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { rpc, errorText } from '../../lib/api';
 import { PassportBook } from '../../components/PassportBook';
 import { Flag } from '../../components/Brand';
@@ -38,7 +38,7 @@ export default function StudentDetail() {
   const [open, setOpen] = useState<AttemptRow | null>(null);
   const [grant, setGrant] = useState(false);
   const passport = usePassport(eventId, id);
-  const attempts = useAsync(() => q<AttemptRow[]>(supabase.from('student_attempts')
+  const attempts = useAsync(() => q<AttemptRow[]>(backend.from('student_attempts')
     .select('id, attempt_number, status, score_pct, passed, fail_reason, started_at, submitted_at, stations(countries(iso2, country_translations(lang, name))), student_answers(question_id, response, is_correct, points_awarded, questions(prompt, type, config, question_options(id, label, is_correct)))')
     .eq('student_id', id).order('started_at', { ascending: false }) as never), [id]);
 

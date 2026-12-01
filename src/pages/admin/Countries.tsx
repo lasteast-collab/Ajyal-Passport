@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import type { Country } from '../../lib/types';
 import { Flag } from '../../components/Brand';
 import { PassportStamp } from '../../components/PassportStamp';
@@ -14,7 +14,7 @@ const SHAPES = ['circle', 'rect', 'oval', 'hexagon', 'triangle'];
 
 export default function Countries() {
   const { t, lang } = useI18n();
-  const list = useAsync(() => q<Row[]>(supabase.from('countries').select('*, country_translations(*)').order('iso2') as never));
+  const list = useAsync(() => q<Row[]>(backend.from('countries').select('*, country_translations(*)').order('iso2') as never));
   const [edit, setEdit] = useState<Row | 'new' | null>(null);
   const [search, setSearch] = useState('');
   if (list.loading) return <PageLoader />;
@@ -53,9 +53,9 @@ function CountryModal({ row, onClose }: { row: Row | null; onClose: () => void }
     setBusy(true); setErr('');
     try {
       const body = { ...c, iso2: c.iso2.toUpperCase() };
-      const id = row?.id ?? (await q<{ id: string }>(supabase.from('countries').insert(body).select('id').single() as never)).id;
-      if (row) await q(supabase.from('countries').update(body).eq('id', id) as never);
-      await q(supabase.from('country_translations').upsert((['en', 'ar', 'he'] as const).map((l) => ({ country_id: id, lang: l, name: tr[l].name || tr.en.name || c.iso2, capital: tr[l].capital, intro: tr[l].intro, facts: tr[l].facts.split('\n').map((x) => x.trim()).filter(Boolean) }))) as never);
+      const id = row?.id ?? (await q<{ id: string }>(backend.from('countries').insert(body).select('id').single() as never)).id;
+      if (row) await q(backend.from('countries').update(body).eq('id', id) as never);
+      await q(backend.from('country_translations').upsert((['en', 'ar', 'he'] as const).map((l) => ({ country_id: id, lang: l, name: tr[l].name || tr.en.name || c.iso2, capital: tr[l].capital, intro: tr[l].intro, facts: tr[l].facts.split('\n').map((x) => x.trim()).filter(Boolean) }))) as never);
       onClose();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }

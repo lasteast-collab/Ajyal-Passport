@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import type { Achievement } from '../../lib/types';
 import { AchievementBadge } from '../../components/Achievement';
 import { PageHeader } from '../../components/Shell';
@@ -12,7 +12,7 @@ const RULES = ['stamps_count', 'perfect_score', 'continent_complete', 'all_count
 
 export default function AchievementsAdmin() {
   const { t, tr } = useI18n();
-  const list = useAsync(() => q<Row[]>(supabase.from('achievements').select('*').order('sort_order') as never));
+  const list = useAsync(() => q<Row[]>(backend.from('achievements').select('*').order('sort_order') as never));
   const [edit, setEdit] = useState<Row | 'new' | null>(null);
   if (list.loading) return <PageLoader />;
   return (
@@ -21,7 +21,7 @@ export default function AchievementsAdmin() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {list.data?.map((a) => (
           <Card key={a.id} className={`space-y-2 p-4 text-center ${a.is_active ? '' : 'opacity-50'}`}>
-            <AchievementBadge a={{ ...a, earned_at: 'x' }} />
+            <AchievementBadge a={a} preview />
             <p className="text-xs text-slate-500">{tr(a.description)}</p>
             <p className="font-mono text-[11px] text-slate-400">{a.rule_type} · {a.rule_value}{a.rule_param ? ` · ${a.rule_param}` : ''}</p>
             <Button size="sm" variant="outline" onClick={() => setEdit(a)}>{t('edit')}</Button>
@@ -41,12 +41,12 @@ function AchModal({ row, onClose }: { row: Row | null; onClose: () => void }) {
   const [err, setErr] = useState('');
   return (
     <Modal open wide onClose={onClose} title={row ? t('edit') : t('add_achievement')} footer={<>
-      {row && <Button variant="danger" onClick={async () => { if (confirm(t('delete') + '?')) { await supabase.from('achievements').delete().eq('id', row.id); onClose(); } }}>{t('delete')}</Button>}
+      {row && <Button variant="danger" onClick={async () => { if (confirm(t('delete') + '?')) { await backend.from('achievements').delete().eq('id', row.id); onClose(); } }}>{t('delete')}</Button>}
       <Button loading={busy} disabled={!f.code} onClick={async () => {
         setBusy(true); setErr('');
         try {
           const body = { ...f, code: f.code.toUpperCase().replace(/\s+/g, '_'), rule_param: f.rule_param || null };
-          if (row) await q(supabase.from('achievements').update(body).eq('id', row.id) as never); else await q(supabase.from('achievements').insert(body) as never);
+          if (row) await q(backend.from('achievements').update(body).eq('id', row.id) as never); else await q(backend.from('achievements').insert(body) as never);
           onClose();
         } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
       }}>{t('save')}</Button></>}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { useI18n, type Translatable } from '../../lib/i18n';
 import { Select } from '../../components/ui';
 
@@ -9,7 +9,7 @@ export function useEvents() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);
   const reload = async () => {
-    const { data } = await supabase.from('events').select('*').order('start_at', { ascending: false });
+    const { data } = await backend.from('events').select('*').order('start_at', { ascending: false });
     setEvents((data as EventRow[]) ?? []);
     setLoading(false);
   };

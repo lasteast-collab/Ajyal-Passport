@@ -1,10 +1,8 @@
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
-import { isConfigured } from '../../lib/supabase';
 import { AppMark, EventLogo, SchoolLogo } from '../../components/Brand';
 import { AccessibilityButton, LanguageSwitcher, homeFor } from '../../components/Shell';
-import { InfoBox } from '../../components/ui';
 
 export default function Welcome() {
   const { t } = useI18n();
@@ -27,7 +25,6 @@ export default function Welcome() {
             <p className="mt-3 text-lg text-turq-100">{t('tagline')}</p>
             <p className="mt-4 max-w-md text-navy-100">{t('welcome_body')}</p>
           </div>
-          {!isConfigured && <InfoBox tone="warn">Supabase is not configured. Copy <code>.env.example</code> to <code>.env</code> (see README).</InfoBox>}
           <div className="flex flex-wrap gap-3">
             <Link to="/login" className="btn-gold px-6 text-lg">🧳 {t('student_login')}</Link>
             <Link to="/login?staff=1" className="btn border border-white/30 text-white hover:bg-white/10">{t('staff_login')}</Link>

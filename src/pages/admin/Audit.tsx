@@ -1,6 +1,6 @@
 import { useI18n } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { PageHeader } from '../../components/Shell';
 import { Card, PageLoader } from '../../components/ui';
 
@@ -8,7 +8,7 @@ type Log = { id: number; action: string; entity: string | null; entity_id: strin
 
 export default function Audit() {
   const { t, fmtDate } = useI18n();
-  const { data, loading } = useAsync(() => q<Log[]>(supabase.from('audit_logs').select('*, profiles(username)').order('created_at', { ascending: false }).limit(300) as never));
+  const { data, loading } = useAsync(() => q<Log[]>(backend.from('audit_logs').select('*, profiles(username)').order('created_at', { ascending: false }).limit(300) as never));
   if (loading) return <PageLoader />;
   return (
     <div className="space-y-4">

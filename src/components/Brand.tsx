@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase, isConfigured } from '../lib/supabase';
+import { backend, isConfigured } from '../lib/backend';
 import { useI18n } from '../lib/i18n';
 import { cx } from './ui';
 
@@ -43,7 +43,7 @@ export function useBranding() {
   const [b, setB] = useState<Branding>(cache ?? { school_logo_url: '/brand/school-logo.jpg', event_logo_url: '/brand/event-logo.png', default_language: 'ar' });
   useEffect(() => {
     if (cache || !isConfigured) return;
-    supabase.from('app_settings').select('school_logo_url, event_logo_url, default_language').eq('id', 1).maybeSingle().then(({ data }) => {
+    backend.from('app_settings').select('school_logo_url, event_logo_url, default_language').eq('id', 1).maybeSingle().then(({ data }) => {
       if (data) {
         cache = { school_logo_url: data.school_logo_url || '/brand/school-logo.jpg', event_logo_url: data.event_logo_url || '/brand/event-logo.png', default_language: data.default_language };
         setB(cache);

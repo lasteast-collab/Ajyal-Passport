@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useI18n, type Translatable } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { rpc, errorText } from '../../lib/api';
 import { QUESTION_TYPES, type AttemptPayload, type AttemptResult, type CheckedAnswer, type QuestionType } from '../../lib/types';
 import type { QDraft } from '../../lib/grading';
@@ -24,10 +24,7 @@ const CATS = ['general', 'culture', 'geography', 'language', 'history', 'science
 const CHOICE: QuestionType[] = ['multiple_choice', 'image_recognition', 'audio_comprehension', 'video_comprehension'];
 
 export async function uploadMedia(file: File, bucket = 'media') {
-  const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, '_')}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
-  if (error) throw error;
-  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  return backend.upload(file, bucket);
 }
 
 function UploadButton({ onUrl, accept }: { onUrl: (u: string) => void; accept: string }) {
@@ -60,10 +57,10 @@ export default function ActivityBuilder() {
   const { stationId = '' } = useParams();
   const { t, tr, lang } = useI18n();
   const station = useAsync(() => q<{ id: string; event_id: string; countries: { iso2: string; country_translations: { lang: string; name: string }[] } }>(
-    supabase.from('stations').select('id, event_id, countries(iso2, country_translations(lang, name))').eq('id', stationId).single() as never), [stationId]);
-  const act = useAsync(() => q<Activity>(supabase.from('activities').select('*').eq('station_id', stationId).single() as never), [stationId]);
-  const qs = useAsync(async () => act.data ? q<QDraft[]>(supabase.from('questions').select('*, options:question_options(id, label, image_url, is_correct, sort_order)').eq('activity_id', act.data.id).order('sort_order') as never) : [], [act.data?.id]);
-  const templates = useAsync(() => q<QDraft[]>(supabase.from('questions').select('id, type, prompt').eq('is_template', true) as never));
+    backend.from('stations').select('id, event_id, countries(iso2, country_translations(lang, name))').eq('id', stationId).single() as never), [stationId]);
+  const act = useAsync(() => q<Activity>(backend.from('activities').select('*').eq('station_id', stationId).single() as never), [stationId]);
+  const qs = useAsync(async () => act.data ? q<QDraft[]>(backend.from('questions').select('*, options:question_options(id, label, image_url, is_correct, sort_order)').eq('activity_id', act.data.id).order('sort_order') as never) : [], [act.data?.id]);
+  const templates = useAsync(() => q<QDraft[]>(backend.from('questions').select('id, type, prompt').eq('is_template', true) as never));
   const [a, setA] = useState<Activity | null>(null);
   const [editing, setEditing] = useState<QDraft | null>(null);
   const [preview, setPreview] = useState(false);
@@ -82,15 +79,15 @@ export default function ActivityBuilder() {
     setBusy(true); setErr('');
     try {
       const { id, station_id: _s, ...rest } = { ...cur!, ...extra } as Activity; void _s;
-      await q(supabase.from('activities').update(rest).eq('id', id) as never);
+      await q(backend.from('activities').update(rest).eq('id', id) as never);
       setA({ ...cur!, ...extra }); setSaved(true);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   async function move(i: number, d: number) {
     const j = i + d; if (j < 0 || j >= questions.length) return;
     await Promise.all([
-      supabase.from('questions').update({ sort_order: j + 1 }).eq('id', questions[i].id!),
-      supabase.from('questions').update({ sort_order: i + 1 }).eq('id', questions[j].id!),
+      backend.from('questions').update({ sort_order: j + 1 }).eq('id', questions[i].id!),
+      backend.from('questions').update({ sort_order: i + 1 }).eq('id', questions[j].id!),
     ]);
     void qs.reload();
   }
@@ -180,7 +177,7 @@ export default function ActivityBuilder() {
                   <button className="btn-outline btn-sm" onClick={() => setEditing(x)}>{t('edit')}</button>
                   <button className="btn-ghost btn-sm" title={t('duplicate')} onClick={async () => { await rpc('admin_duplicate_question', { p_question_id: x.id, p_activity_id: cur.id, p_as_template: false }); void qs.reload(); }}>⧉</button>
                   <button className="btn-ghost btn-sm" title={t('save_as_template')} onClick={async () => { await rpc('admin_duplicate_question', { p_question_id: x.id, p_activity_id: null, p_as_template: true }); void templates.reload(); }}>📋</button>
-                  <button className="btn-ghost btn-sm !text-red-600" onClick={async () => { if (confirm(t('delete_question_confirm'))) { await supabase.from('questions').delete().eq('id', x.id!); void qs.reload(); } }} aria-label={t('delete')}>✕</button>
+                  <button className="btn-ghost btn-sm !text-red-600" onClick={async () => { if (confirm(t('delete_question_confirm'))) { await backend.from('questions').delete().eq('id', x.id!); void qs.reload(); } }} aria-label={t('delete')}>✕</button>
                 </div>
               </li>
             ))}

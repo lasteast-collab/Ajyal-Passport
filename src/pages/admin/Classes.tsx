@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { PageHeader } from '../../components/Shell';
 import { Button, Card, EmptyState, ErrorBox, Field, Input, Modal, PageLoader, cx } from '../../components/ui';
 
@@ -10,8 +10,8 @@ type P = { id: string; first_name: string; last_name: string; role: string };
 
 export default function Classes() {
   const { t } = useI18n();
-  const list = useAsync(() => q<Cls[]>(supabase.from('classes').select('id, name, grade, class_members(profile_id, member_role, profiles(first_name, last_name, role))').order('name') as never));
-  const people = useAsync(() => q<P[]>(supabase.from('profiles').select('id, first_name, last_name, role').in('role', ['student', 'teacher']).eq('is_active', true).order('first_name') as never));
+  const list = useAsync(() => q<Cls[]>(backend.from('classes').select('id, name, grade, class_members(profile_id, member_role, profiles(first_name, last_name, role))').order('name') as never));
+  const people = useAsync(() => q<P[]>(backend.from('profiles').select('id, first_name, last_name, role').in('role', ['student', 'teacher']).eq('is_active', true).order('first_name') as never));
   const [edit, setEdit] = useState<Cls | 'new' | null>(null);
   const [err, setErr] = useState('');
   if (list.loading) return <PageLoader />;
@@ -29,7 +29,7 @@ export default function Classes() {
               <div className="text-sm">🧑‍🏫 {teachers.map((m) => `${m.profiles.first_name} ${m.profiles.last_name}`).join(', ') || '—'}</div>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setEdit(c)}>{t('edit')}</Button>
-                <Button size="sm" variant="ghost" className="!text-red-600" onClick={async () => { if (!confirm(`${t('delete')} ${c.name}?`)) return; try { await q(supabase.from('classes').delete().eq('id', c.id) as never); void list.reload(); } catch (e) { setErr((e as Error).message); } }}>{t('delete')}</Button>
+                <Button size="sm" variant="ghost" className="!text-red-600" onClick={async () => { if (!confirm(`${t('delete')} ${c.name}?`)) return; try { await q(backend.from('classes').delete().eq('id', c.id) as never); void list.reload(); } catch (e) { setErr((e as Error).message); } }}>{t('delete')}</Button>
               </div>
             </Card>
           );
@@ -53,12 +53,12 @@ function ClassModal({ cls, people, onClose }: { cls: Cls | null; people: P[]; on
     setBusy(true); setErr('');
     try {
       let id = cls?.id;
-      if (id) await q(supabase.from('classes').update({ name, grade: grade || null }).eq('id', id) as never);
-      else id = (await q<{ id: string }>(supabase.from('classes').insert({ name, grade: grade || null }).select('id').single() as never)).id;
+      if (id) await q(backend.from('classes').update({ name, grade: grade || null }).eq('id', id) as never);
+      else id = (await q<{ id: string }>(backend.from('classes').insert({ name, grade: grade || null }).select('id').single() as never)).id;
       const before = new Set(cls?.class_members.map((m) => m.profile_id) ?? []);
       const add = [...members].filter((x) => !before.has(x)), del = [...before].filter((x) => !members.has(x));
-      if (add.length) await q(supabase.from('class_members').insert(add.map((pid) => ({ class_id: id, profile_id: pid, member_role: people.find((p) => p.id === pid)?.role === 'teacher' ? 'teacher' : 'student' }))) as never);
-      if (del.length) await q(supabase.from('class_members').delete().eq('class_id', id!).in('profile_id', del) as never);
+      if (add.length) await q(backend.from('class_members').insert(add.map((pid) => ({ class_id: id, profile_id: pid, member_role: people.find((p) => p.id === pid)?.role === 'teacher' ? 'teacher' : 'student' }))) as never);
+      if (del.length) await q(backend.from('class_members').delete().eq('class_id', id!).in('profile_id', del) as never);
       onClose();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }

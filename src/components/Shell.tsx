@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { usePrefs } from '../lib/prefs';
 import { LANGS } from '../lib/strings';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backend';
 import { useOnline, usePendingCount } from '../lib/offline';
 import type { Role } from '../lib/types';
 import { Wordmark } from './Brand';
@@ -17,7 +17,7 @@ export function LanguageSwitcher({ light }: { light?: boolean }) {
     <div className={cx('flex rounded-xl p-0.5 text-xs font-semibold', light ? 'bg-white/10' : 'bg-navy-50')} role="group" aria-label={t('choose_language')}>
       {LANGS.map((l) => (
         <button key={l.code} lang={l.code} aria-pressed={lang === l.code}
-          onClick={() => { setLang(l.code); if (profile) void supabase.rpc('set_my_language', { p_lang: l.code }); }}
+          onClick={() => { setLang(l.code); if (profile) void backend.rpc('set_my_language', { p_lang: l.code }); }}
           className={cx('rounded-lg px-2.5 py-1.5 transition', lang === l.code ? (light ? 'bg-white text-navy-900' : 'bg-white text-navy-900 shadow-sm') : (light ? 'text-white/80' : 'text-navy-600'))}>
           {l.label}
         </button>

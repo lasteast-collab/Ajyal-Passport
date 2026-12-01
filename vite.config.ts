@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const groups: Record<string, string[]> = {
-  vendor: ['react', 'react-dom', 'react-router', '@supabase'],
+  vendor: ['react', 'react-dom', 'react-router'],
   map: ['d3-geo', 'd3-array', 'topojson-client', 'world-atlas'],
   charts: ['recharts', 'd3-'],
   pdf: ['jspdf', 'html2canvas'],

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n, type Translatable } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { rpc, errorText } from '../../lib/api';
 import { PageHeader } from '../../components/Shell';
 import { Button, Card, ErrorBox, Field, InfoBox, Input, Modal, PageLoader, Select, Tabs, Toggle, TrInput, cx } from '../../components/ui';
@@ -47,8 +47,8 @@ function EventModal({ ev, onClose }: { ev: EventRow | null; onClose: () => void 
   const [status, setStatus] = useState(ev?.status ?? 'draft');
   const [isDefault, setDefault] = useState(ev?.is_default ?? false);
   const [s, setS] = useState<Settings | null>(null);
-  const classes = useAsync(() => q<{ id: string; name: string }[]>(supabase.from('classes').select('id, name').order('name') as never));
-  const teachers = useAsync(() => q<{ id: string; first_name: string; last_name: string }[]>(supabase.from('profiles').select('id, first_name, last_name').eq('role', 'teacher') as never));
+  const classes = useAsync(() => q<{ id: string; name: string }[]>(backend.from('classes').select('id, name').order('name') as never));
+  const teachers = useAsync(() => q<{ id: string; first_name: string; last_name: string }[]>(backend.from('profiles').select('id, first_name, last_name').eq('role', 'teacher') as never));
   const [partClasses, setPartClasses] = useState<Set<string>>(new Set());
   const [partTeachers, setPartTeachers] = useState<Set<string>>(new Set());
   const [confirmReset, setConfirmReset] = useState('');
@@ -58,8 +58,8 @@ function EventModal({ ev, onClose }: { ev: EventRow | null; onClose: () => void 
 
   useEffect(() => {
     if (!ev) return;
-    supabase.from('event_settings').select('*').eq('event_id', ev.id).single().then(({ data }) => setS(data as Settings));
-    supabase.from('event_participants').select('class_id, teacher_id').eq('event_id', ev.id).then(({ data }) => {
+    backend.from('event_settings').select('*').eq('event_id', ev.id).single().then(({ data }) => setS(data as Settings));
+    backend.from('event_participants').select('class_id, teacher_id').eq('event_id', ev.id).then(({ data }: { data: { class_id: string | null; teacher_id: string | null }[] | null }) => {
       setPartClasses(new Set((data ?? []).filter((x) => x.class_id).map((x) => x.class_id!)));
       setPartTeachers(new Set((data ?? []).filter((x) => x.teacher_id).map((x) => x.teacher_id!)));
     });
@@ -69,14 +69,14 @@ function EventModal({ ev, onClose }: { ev: EventRow | null; onClose: () => void 
     setBusy(true); setErr('');
     try {
       const row = { name, description: desc, start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), status, is_default: isDefault };
-      if (isDefault) await q(supabase.from('events').update({ is_default: false }).neq('id', ev?.id ?? '00000000-0000-0000-0000-000000000000') as never);
+      if (isDefault) await q(backend.from('events').update({ is_default: false }).neq('id', ev?.id ?? '00000000-0000-0000-0000-000000000000') as never);
       let id = ev?.id;
-      if (id) await q(supabase.from('events').update(row).eq('id', id) as never);
-      else id = (await q<{ id: string }>(supabase.from('events').insert(row).select('id').single() as never)).id;
-      if (s && ev) { const { event_id: _e, ...rest } = s; void _e; await q(supabase.from('event_settings').update(rest).eq('event_id', id) as never); }
-      await q(supabase.from('event_participants').delete().eq('event_id', id!) as never);
+      if (id) await q(backend.from('events').update(row).eq('id', id) as never);
+      else id = (await q<{ id: string }>(backend.from('events').insert(row).select('id').single() as never)).id;
+      if (s && ev) { const { event_id: _e, ...rest } = s; void _e; await q(backend.from('event_settings').update(rest).eq('event_id', id) as never); }
+      await q(backend.from('event_participants').delete().eq('event_id', id!) as never);
       const parts = [...[...partClasses].map((class_id) => ({ event_id: id, class_id })), ...[...partTeachers].map((teacher_id) => ({ event_id: id, teacher_id }))];
-      if (parts.length) await q(supabase.from('event_participants').insert(parts) as never);
+      if (parts.length) await q(backend.from('event_participants').insert(parts) as never);
       onClose();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }

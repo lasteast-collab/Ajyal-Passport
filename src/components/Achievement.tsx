@@ -9,9 +9,9 @@ const TIER: Record<Achievement['tier'], { ring: string; bg: string; text: string
   special: { ring: 'from-turq-600 via-turq-200 to-navy-600', bg: 'bg-turq-50', text: 'text-turq-800' },
 };
 
-export function AchievementBadge({ a, size = 'md', animate, dark }: { a: Achievement; size?: 'sm' | 'md' | 'lg'; animate?: boolean; dark?: boolean }) {
+export function AchievementBadge({ a, size = 'md', animate, dark, preview }: { a: Achievement; size?: 'sm' | 'md' | 'lg'; animate?: boolean; dark?: boolean; preview?: boolean }) {
   const { tr, t, fmtDate } = useI18n();
-  const earned = !!a.earned_at || animate;
+  const earned = !!a.earned_at || animate || preview;
   const tier = TIER[a.tier];
   const dim = size === 'lg' ? 'h-28 w-28 text-5xl' : size === 'sm' ? 'h-12 w-12 text-xl' : 'h-20 w-20 text-4xl';
   return (

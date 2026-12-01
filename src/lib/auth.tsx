@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { supabase, loginEmail, isConfigured } from './supabase';
-import { rpc } from './api';
+type Session = { user: { id: string; email?: string } };
+import { backend, isConfigured } from './backend';
+import { ApiError } from './api';
 import type { Profile } from './types';
 
 type AuthState = {
@@ -15,7 +15,7 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 async function loadProfile(userId: string): Promise<Profile | null> {
-  const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+  const { data } = await backend.from('profiles').select('*').eq('id', userId).maybeSingle();
   return (data as Profile) ?? null;
 }
 
@@ -26,12 +26,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isConfigured) { setLoading(false); return; }
-    supabase.auth.getSession().then(async ({ data }) => {
+    backend.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
       if (data.session) setProfile(await loadProfile(data.session.user.id));
       setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_evt, s) => {
+    }).catch(() => setLoading(false));
+    const { data: sub } = backend.auth.onAuthStateChange(async (_evt, s) => {
       setSession(s);
       setProfile(s ? await loadProfile(s.user.id) : null);
     });
@@ -39,18 +39,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn: AuthState['signIn'] = useCallback(async (username, password, accessCode) => {
-    const codeOk = await rpc<boolean>('verify_access_code', { p_code: accessCode ?? '' });
-    if (!codeOk) return 'bad_access_code';
-    const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail(username), password });
-    if (error || !data.session) return /banned/i.test(error?.message ?? '') ? 'inactive' : 'bad_credentials';
-    const p = await loadProfile(data.session.user.id);
-    if (!p || !p.is_active) { await supabase.auth.signOut(); return 'inactive'; }
+    const { data, error } = await backend.auth.signIn(username, password, accessCode);
+    if (error || !data) {
+      const m = error?.message ?? '';
+      if (m === 'bad_access_code') return 'bad_access_code';
+      if (m === 'account_inactive') return 'inactive';
+      if (m === 'rate_limited') throw new ApiError('rate_limited');
+      if (m === 'invalid_credentials') return 'bad_credentials';
+      throw new ApiError(/^http_|invalid_response/.test(m) ? 'network' : 'server', m);
+    }
+    setSession(data);
+    const p = await loadProfile(data.user.id);
+    if (!p || !p.is_active) { await backend.auth.signOut(); return 'inactive'; }
     setProfile(p);
     return 'ok';
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    await backend.auth.signOut();
     setProfile(null);
   }, []);
 

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backend';
 import type { StringKey } from './strings';
 
 /** Error carrying a server code ('invalid_code', …) or 'network'. */
@@ -21,13 +21,13 @@ const KNOWN = /^[a-z_]+$/;
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   let res;
   try {
-    res = await supabase.rpc(fn, args);
+    res = await backend.rpc(fn, args);
   } catch (e) {
     throw new ApiError('network', String(e));
   }
   if (res.error) {
     const msg = res.error.message ?? '';
-    if (!res.error.code && isNetworkError(msg)) throw new ApiError('network', msg);
+    if (/^http_5\d\d$|^invalid_response$/.test(msg) || (!res.error.code && isNetworkError(msg))) throw new ApiError('network', msg);
     if (KNOWN.test(msg)) throw new ApiError(msg);
     throw new ApiError('server', msg);
   }
@@ -46,13 +46,10 @@ export function errorText(e: unknown, t: (k: StringKey) => string) {
   return (e as Error)?.message || t('error_generic');
 }
 
-/** Admin Edge Function (account management with the service role). */
+/** Account management (admins only; passwords are hashed on the server). */
 export async function adminUsers<T = unknown>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('admin-users', { body });
-  if (error) {
-    let detail = error.message;
-    try { const ctx = (error as { context?: Response }).context; if (ctx) detail = (await ctx.json()).error ?? detail; } catch { /* ignore */ }
-    throw new ApiError(/not found|Failed to send/i.test(detail) ? 'edge_missing' : detail, detail);
-  }
-  return data as T;
+  let r;
+  try { r = await backend.adminUsers<T>(body); } catch (e) { throw new ApiError('network', String(e)); }
+  if (r.error) throw new ApiError(r.error.message, r.error.message);
+  return r.data as T;
 }

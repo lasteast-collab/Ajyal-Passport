@@ -5,7 +5,7 @@ import { useI18n } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
 import { useAsync } from '../../lib/hooks';
 import { rpc, errorText } from '../../lib/api';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { exportCsv, exportXlsx } from '../../lib/export';
 import type { Country } from '../../lib/types';
 import type { Translatable } from '../../lib/i18n';
@@ -38,7 +38,7 @@ export default function Dashboard() {
   const [countryFilter, setCountryFilter] = useState('');
   const [search, setSearch] = useState('');
   const { data: a, loading, error } = useAnalytics(eventId, classId);
-  const settings = useAsync(async () => eventId ? (await supabase.from('event_settings').select('teacher_export_allowed').eq('event_id', eventId).maybeSingle()).data : null, [eventId]);
+  const settings = useAsync(async () => eventId ? (await backend.from('event_settings').select('teacher_export_allowed').eq('event_id', eventId).maybeSingle()).data : null, [eventId]);
   const canExport = isAdmin || !!settings.data?.teacher_export_allowed;
 
   const countryName = (c: Country) => c.tr[lang]?.name ?? c.tr.en?.name ?? c.iso2;

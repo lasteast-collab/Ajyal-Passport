@@ -369,7 +369,8 @@ await test('public stamp verification works without login and masks identity', a
   eq(v.country.iso2, 'JP');
   assert(v.passport.includes('••••'), 'passport masked');
   eq((await rpc(null, 'verify_stamp', ['AJ-FAKE-CODE'])).valid, false);
-  eq((await as(null, `select * from passport_stamps`)).rows.length, 0, 'anon reads nothing');
+  const anonRead = await as(null, `select * from passport_stamps`).then((r) => r.rows.length, (e) => e.message);
+  assert(anonRead === 0 || /permission denied/.test(String(anonRead)), 'anon must not read stamps');
 });
 
 await test('access code: hashed, verified server-side, hash never readable', async () => {

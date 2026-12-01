@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { useI18n, type Translatable } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { rpc, errorText } from '../../lib/api';
 import { downloadBlob, elementsToPdf } from '../../lib/export';
 import { AppMark, Flag, SchoolLogo } from '../../components/Brand';
@@ -48,8 +48,8 @@ function Poster({ s }: { s: StationRow }) {
 export default function Stations() {
   const { t, lang } = useI18n();
   const { events, eventId, setEventId } = useSelectedEvent();
-  const list = useAsync(() => eventId ? q<StationRow[]>(supabase.from('stations').select('*, countries(iso2, stamp_color, stamp_motif, country_translations(lang, name, intro)), station_qr_tokens(token, short_code, is_active), activities(id, status)').eq('event_id', eventId).order('sort_order') as never) : Promise.resolve([]), [eventId]);
-  const countries = useAsync(() => q<{ id: string; iso2: string; country_translations: Tr[] }[]>(supabase.from('countries').select('id, iso2, country_translations(lang, name)') as never));
+  const list = useAsync(() => eventId ? q<StationRow[]>(backend.from('stations').select('*, countries(iso2, stamp_color, stamp_motif, country_translations(lang, name, intro)), station_qr_tokens(token, short_code, is_active), activities(id, status)').eq('event_id', eventId).order('sort_order') as never) : Promise.resolve([]), [eventId]);
+  const countries = useAsync(() => q<{ id: string; iso2: string; country_translations: Tr[] }[]>(backend.from('countries').select('id, iso2, country_translations(lang, name)') as never));
   const [edit, setEdit] = useState<StationRow | 'new' | null>(null);
   const [posters, setPosters] = useState<StationRow[] | null>(null);
   const [busy, setBusy] = useState('');
@@ -132,12 +132,12 @@ function StationModal({ row, eventId, countries, used, onClose }: { row: Station
   const avail = countries.filter((c) => !used.includes(c.id) || c.id === row?.country_id);
   return (
     <Modal open wide onClose={onClose} title={row ? t('edit') : t('add_station')} footer={<>
-      {row && <Button variant="danger" onClick={async () => { if (!confirm(t('delete') + '?')) return; try { await q(supabase.from('stations').delete().eq('id', row.id) as never); onClose(); } catch (e) { setErr((e as Error).message); } }}>{t('delete')}</Button>}
+      {row && <Button variant="danger" onClick={async () => { if (!confirm(t('delete') + '?')) return; try { await q(backend.from('stations').delete().eq('id', row.id) as never); onClose(); } catch (e) { setErr((e as Error).message); } }}>{t('delete')}</Button>}
       <Button loading={busy} disabled={!f.country_id} onClick={async () => {
         setBusy(true); setErr('');
         try {
-          if (row) await q(supabase.from('stations').update(f).eq('id', row.id) as never);
-          else await q(supabase.from('stations').insert({ ...f, event_id: eventId }) as never);
+          if (row) await q(backend.from('stations').update(f).eq('id', row.id) as never);
+          else await q(backend.from('stations').insert({ ...f, event_id: eventId }) as never);
           onClose();
         } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
       }}>{t('save')}</Button></>}>

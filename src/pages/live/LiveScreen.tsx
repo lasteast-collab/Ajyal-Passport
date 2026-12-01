@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useI18n, type Translatable } from '../../lib/i18n';
-import { supabase } from '../../lib/supabase';
 import { rpc, errorText } from '../../lib/api';
 import type { Country, StationStatus } from '../../lib/types';
 import { AppMark, EventLogo, Flag, SchoolLogo } from '../../components/Brand';
@@ -59,11 +58,8 @@ function LiveInner() {
       } catch (e) { setErr(errorText(e, t)); }
     };
     void load();
-    const poll = setInterval(load, 10000);
-    const ch = supabase.channel(`live-${eventId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_feed', filter: `event_id=eq.${eventId}` }, () => void load())
-      .subscribe();
-    return () => { alive = false; clearInterval(poll); void supabase.removeChannel(ch); };
+    const poll = setInterval(load, 5000);
+    return () => { alive = false; clearInterval(poll); };
   }, [eventId, t]);
 
   if (!eventId) return <PageLoader />;

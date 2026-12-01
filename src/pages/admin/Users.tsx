@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../lib/i18n';
 import { useAsync, q } from '../../lib/hooks';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backend';
 import { adminUsers, ApiError } from '../../lib/api';
 import { exportCsv, parseSpreadsheet, elementsToPdf } from '../../lib/export';
 import type { Profile } from '../../lib/types';
@@ -63,8 +63,8 @@ export function CredentialsModal({ creds, onClose }: { creds: Created[]; onClose
 
 export default function Users({ role }: { role: 'student' | 'teacher' }) {
   const { t } = useI18n();
-  const list = useAsync(() => q<Row[]>(supabase.from('profiles').select('*, class_members(class_id, classes(name))').eq('role', role).order('last_name') as never), [role]);
-  const classes = useAsync(() => q<{ id: string; name: string }[]>(supabase.from('classes').select('id, name').order('name') as never));
+  const list = useAsync(() => q<Row[]>(backend.from('profiles').select('*, class_members(class_id, classes(name))').eq('role', role).order('last_name') as never), [role]);
+  const classes = useAsync(() => q<{ id: string; name: string }[]>(backend.from('classes').select('id, name').order('name') as never));
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('');
   const [adding, setAdding] = useState(false);
@@ -198,11 +198,11 @@ function EditUserModal({ row, classes, onClose }: { row: Row; classes: { id: str
   async function save() {
     setBusy(true); setErr('');
     try {
-      await q(supabase.from('profiles').update({ first_name: f.first_name, last_name: f.last_name, nickname: f.nickname || null }).eq('id', row.id) as never);
+      await q(backend.from('profiles').update({ first_name: f.first_name, last_name: f.last_name, nickname: f.nickname || null }).eq('id', row.id) as never);
       const before = row.class_members.map((m) => m.class_id);
       const add = sel.filter((x) => !before.includes(x)), del = before.filter((x) => !sel.includes(x));
-      if (add.length) await q(supabase.from('class_members').insert(add.map((class_id) => ({ class_id, profile_id: row.id, member_role: row.role === 'teacher' ? 'teacher' : 'student' }))) as never);
-      if (del.length) await q(supabase.from('class_members').delete().eq('profile_id', row.id).in('class_id', del) as never);
+      if (add.length) await q(backend.from('class_members').insert(add.map((class_id) => ({ class_id, profile_id: row.id, member_role: row.role === 'teacher' ? 'teacher' : 'student' }))) as never);
+      if (del.length) await q(backend.from('class_members').delete().eq('profile_id', row.id).in('class_id', del) as never);
       onClose();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }

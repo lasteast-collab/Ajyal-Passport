@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
-import { supabase, isConfigured } from '../../lib/supabase';
+import { backend, isConfigured } from '../../lib/backend';
 import { errorText } from '../../lib/api';
 import { AppMark, SchoolLogo } from '../../components/Brand';
 import { LanguageSwitcher, homeFor } from '../../components/Shell';
@@ -24,7 +24,7 @@ export default function Login() {
 
   useEffect(() => {
     if (!isConfigured) return;
-    supabase.from('app_settings').select('access_code_required').eq('id', 1).maybeSingle().then(({ data }) => setNeedCode(!!data?.access_code_required));
+    backend.from('app_settings').select('access_code_required').eq('id', 1).maybeSingle().then(({ data }) => setNeedCode(!!data?.access_code_required));
   }, []);
   useEffect(() => { if (profile) nav(next && next.startsWith('/') ? next : homeFor(profile.role), { replace: true }); }, [profile, next, nav]);
 

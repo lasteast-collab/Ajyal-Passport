@@ -21,7 +21,7 @@ export function usePassport(eventId?: string | null, studentId?: string | null) 
   return useAsync(() => rpc<PassportData>('get_passport', { p_event_id: eventId ?? null, p_student_id: studentId ?? null }), [eventId, studentId]);
 }
 
-/** Supabase table helper that throws on error. */
+/** Table query helper that throws on error. */
 export async function q<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
   const { data, error } = await p;
   if (error) throw new Error(error.message);
