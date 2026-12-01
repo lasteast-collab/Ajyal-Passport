@@ -9,6 +9,7 @@ type AuthState = {
   profile: Profile | null;
   loading: boolean;
   signIn: (username: string, password: string, accessCode?: string) => Promise<'ok' | 'bad_credentials' | 'bad_access_code' | 'inactive'>;
+  studentSignIn: (firstName: string, lastName: string, classId: string, accessCode?: string) => Promise<'ok' | 'bad_access_code' | 'inactive'>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 };
@@ -55,6 +56,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return 'ok';
   }, []);
 
+  const studentSignIn: AuthState['studentSignIn'] = useCallback(async (firstName, lastName, classId, accessCode) => {
+    const { data, error } = await backend.auth.studentSignIn(firstName, lastName, classId, accessCode);
+    if (error || !data) {
+      const m = error?.message ?? '';
+      if (m === 'bad_access_code') return 'bad_access_code';
+      if (m === 'account_inactive') return 'inactive';
+      if (['rate_limited', 'invalid_name', 'class_required', 'self_signin_disabled'].includes(m)) throw new ApiError(m);
+      throw new ApiError(/^http_|invalid_response/.test(m) ? 'network' : 'server', m);
+    }
+    setSession(data);
+    const p = await loadProfile(data.user.id);
+    if (!p || !p.is_active) { await backend.auth.signOut(); return 'inactive'; }
+    setProfile(p);
+    return 'ok';
+  }, []);
+
   const signOut = useCallback(async () => {
     await backend.auth.signOut();
     setProfile(null);
@@ -64,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session) setProfile(await loadProfile(session.user.id));
   }, [session]);
 
-  return <AuthContext.Provider value={{ session, profile, loading, signIn, signOut, refreshProfile }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ session, profile, loading, signIn, studentSignIn, signOut, refreshProfile }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

@@ -3,6 +3,8 @@
 //   GET  /api/health                 database + roles check
 //   GET  /api/auth/session           who is signed in
 //   POST /api/auth/login             { username, password, access_code? }
+//   GET  /api/auth/classes           classrooms students can choose when signing in by themselves
+//   POST /api/auth/student           { first_name, last_name, class_id, access_code? } — student self sign-in
 //   POST /api/auth/logout
 //   POST /api/rpc/<function>         game & admin functions (graded in the database)
 //   POST /api/table                  table reads/writes for staff screens (RLS-enforced)
@@ -94,6 +96,70 @@ export function createApi(deps: ApiDeps) {
     if ('err' in result) return fail(result.err!, result.status);
     const token = signSession(result.uid, await getSecret());
     return json({ user: { id: result.uid, email } }, 200, { 'set-cookie': sessionCookie(req, token, SESSION_HOURS * 3600) });
+  }
+
+  /** Public: is self sign-in on, and which classrooms can a student pick? */
+  async function classes() {
+    const r = await asOwner(pool, async (c) => {
+      const s = (await c.query(`select student_self_signin, access_code_required from public.app_settings where id = 1`)).rows[0] ?? {};
+      const list = s.student_self_signin
+        ? (await c.query(`select id, name, grade from public.classes order by grade nulls last, name`)).rows
+        : [];
+      return { enabled: !!s.student_self_signin, access_code_required: !!s.access_code_required, classes: list };
+    });
+    return json({ data: r });
+  }
+
+  /** Student self sign-in: name + classroom. Finds the student in that class (same name) or creates them. */
+  async function studentSignIn(req: Request) {
+    const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const tidy = (v: unknown) => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 40) : '');
+    const first = tidy(b.first_name), last = tidy(b.last_name);
+    const classId = typeof b.class_id === 'string' ? b.class_id : '';
+    const nameOk = (n: string) => n.length >= 2 && /^[\p{L}\p{M}' .-]+$/u.test(n);
+    if (!nameOk(first) || !nameOk(last)) return fail('invalid_name');
+    if (!/^[0-9a-f-]{36}$/i.test(classId)) return fail('class_required');
+    const ip = (req.headers.get('x-nf-client-connection-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown').trim().slice(0, 60);
+    const result = await asOwner(pool, async (c) => {
+      const s = (await c.query(`select student_self_signin from public.app_settings where id = 1`)).rows[0];
+      if (!s?.student_self_signin) return { err: 'self_signin_disabled', status: 403 };
+      const key = `self:${ip}`;
+      const recent = (await c.query(`select count(*)::int n from auth.login_attempts where username = $1 and at > now() - interval '15 minutes'`, [key])).rows[0].n;
+      if (recent >= 200) return { err: 'rate_limited', status: 429 };
+      await c.query(`insert into auth.login_attempts (username, ok) values ($1, true)`, [key]);
+      const codeOk = (await c.query(`select public.verify_access_code($1) ok`, [String(b.access_code ?? '')])).rows[0].ok;
+      if (!codeOk) return { err: 'bad_access_code', status: 403 };
+      const cls = (await c.query(`select id, name from public.classes where id = $1`, [classId])).rows[0];
+      if (!cls) return { err: 'class_required', status: 400 };
+      // Returning student: same name (letter-variant/case-insensitive) in the same class.
+      const found = (await c.query(
+        `select p.id, p.is_active, u.banned from public.class_members m
+           join public.profiles p on p.id = m.profile_id join auth.users u on u.id = p.id
+          where m.class_id = $1 and m.member_role = 'student' and p.role = 'student'
+            and public._name_key(p.first_name) = public._name_key($2) and public._name_key(p.last_name) = public._name_key($3)
+          order by p.created_at limit 1`, [classId, first, last])).rows[0];
+      if (found) {
+        if (found.banned || !found.is_active) return { err: 'account_inactive', status: 403 };
+        await c.query(`update auth.users set last_sign_in_at = now() where id = $1`, [found.id]);
+        return { uid: found.id as string, created: false };
+      }
+      // New student: account without a password (an admin can add one later).
+      const slug = (x: string) => x.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16);
+      const f = slug(first), l = slug(last);
+      const base = f ? (l ? `${f}.${l[0]}` : f).padEnd(3, '0') : 'explorer';
+      let username = base;
+      for (let k = 2; (await c.query(`select 1 from public.profiles where username = $1 union all select 1 from auth.users where email = $2`, [username, `${username}@${domain}`])).rows.length; k++) username = `${base}${k}`;
+      const meta = { username, role: 'student', first_name: first, last_name: last };
+      const id = (await c.query(`insert into auth.users (email, raw_user_meta_data, password_hash, last_sign_in_at) values ($1, $2::jsonb, null, now()) returning id`,
+        [`${username}@${domain}`, JSON.stringify(meta)])).rows[0].id as string;
+      await c.query(`insert into public.class_members (class_id, profile_id, member_role) values ($1, $2, 'student') on conflict do nothing`, [classId, id]);
+      await c.query(`insert into public.audit_logs (actor_id, action, entity, entity_id, details) values ($1, 'student_self_signup', 'profile', $3, $2::jsonb)`,
+        [id, JSON.stringify({ class: cls.name }), id]);
+      return { uid: id, created: true };
+    });
+    if ('err' in result) return fail(result.err!, result.status);
+    const token = signSession(result.uid, await getSecret());
+    return json({ user: { id: result.uid }, created: result.created }, 200, { 'set-cookie': sessionCookie(req, token, SESSION_HOURS * 3600) });
   }
 
   async function rpc(req: Request, fn: string, uid: string | null) {
@@ -249,10 +315,12 @@ export function createApi(deps: ApiDeps) {
     const path = url.pathname.replace(/^\/api\/?/, '');
     try {
       if (req.method === 'GET' && path === 'health') return await health();
+      if (req.method === 'GET' && path === 'auth/classes') return await classes();
       if (req.method === 'GET' && path.startsWith('media/')) return await media(decodeURIComponent(path.slice(6)));
       // Same-origin guard for state-changing requests (the app always sends this header).
       if (req.method === 'POST' && req.headers.get('x-ajyal-client') !== '1') return fail('forbidden', 403);
       if (req.method === 'POST' && path === 'auth/login') return await login(req);
+      if (req.method === 'POST' && path === 'auth/student') return await studentSignIn(req);
       if (req.method === 'POST' && path === 'auth/logout') return json({ data: true }, 200, { 'set-cookie': sessionCookie(req, '', 0) });
 
       const who = await currentUser(req);

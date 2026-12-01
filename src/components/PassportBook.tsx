@@ -3,7 +3,7 @@ import type { PassportData, Stamp } from '../lib/types';
 import { useI18n } from '../lib/i18n';
 import { usePrefs } from '../lib/prefs';
 import { elementsToPdf } from '../lib/export';
-import { AppMark, Flag, SchoolLogo } from './Brand';
+import { AppMark, Flag } from './Brand';
 import { PassportStamp, EmptyStampSlot } from './PassportStamp';
 import { AchievementBadge } from './Achievement';
 import { WorldMap } from './WorldMap';
@@ -25,11 +25,10 @@ export function PassportCover({ p, onOpen, opening }: { p: PassportData; onOpen?
       className={cx('passport-cover relative flex aspect-[3/4.2] w-full flex-col items-center justify-between overflow-hidden rounded-[22px] p-6 text-center text-white shadow-passport', opening && 'anim-cover-open')}>
       <div className="absolute inset-2 rounded-[18px] border border-gold-400/40" />
       <div className="relative flex flex-col items-center gap-1">
-        <SchoolLogo className="h-12 w-12 ring-2 ring-gold-400/60" />
         <div className="gold-foil mt-2 font-display text-lg font-bold tracking-[0.2em]">{t('cover_line1')}</div>
         <div className="gold-foil font-display text-sm tracking-[0.35em]">{t('cover_line2')}</div>
       </div>
-      <div className="relative"><AppMark size={120} className="drop-shadow-xl" /></div>
+      <div className="relative"><AppMark size={150} className="drop-shadow-xl" /></div>
       <div className="relative w-full space-y-2">
         <div className="gold-foil font-display text-xl font-bold tracking-[0.3em]">{t('cover_line3')}</div>
         <div className="mx-auto flex max-w-[90%] items-center gap-3 rounded-xl bg-white/5 p-2 text-start ring-1 ring-gold-400/30">

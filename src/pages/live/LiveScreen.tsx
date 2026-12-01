@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useI18n, type Translatable } from '../../lib/i18n';
 import { rpc, errorText } from '../../lib/api';
 import type { Country, StationStatus } from '../../lib/types';
-import { AppMark, EventLogo, Flag, SchoolLogo } from '../../components/Brand';
+import { AppMark, Flag } from '../../components/Brand';
 import { WorldMap } from '../../components/WorldMap';
 import { LanguageSwitcher, RequireRole } from '../../components/Shell';
 import { ErrorBox, PageLoader, cx } from '../../components/ui';
@@ -72,7 +72,7 @@ function LiveInner() {
   return (
     <div ref={root} className="min-h-screen overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-[#06261f] p-6 text-white">
       <header className="mb-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4"><SchoolLogo className="h-16 w-16" /><AppMark size={64} /><EventLogo className="h-16 w-16 rounded-full bg-white p-0.5" /></div>
+        <div className="flex items-center gap-4"><AppMark size={84} /></div>
         <div className="text-center">
           <h1 className="gold-foil font-display text-3xl font-bold tracking-wider xl:text-5xl">{t('live_headline')}</h1>
           <p className="mt-1 text-lg text-turq-200 xl:text-2xl">{tr(d.event.name)}</p>

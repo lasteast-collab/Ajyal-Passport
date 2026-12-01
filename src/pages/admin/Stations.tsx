@@ -6,7 +6,7 @@ import { useAsync, q } from '../../lib/hooks';
 import { backend } from '../../lib/backend';
 import { rpc, errorText } from '../../lib/api';
 import { downloadBlob, elementsToPdf } from '../../lib/export';
-import { AppMark, Flag, SchoolLogo } from '../../components/Brand';
+import { AppMark, Flag } from '../../components/Brand';
 import { PageHeader } from '../../components/Shell';
 import { Button, Card, EmptyState, ErrorBox, Field, Input, Modal, PageLoader, Select, Toggle, TrInput, cx } from '../../components/ui';
 import { EventPicker, useSelectedEvent } from '../staff/common';
@@ -30,7 +30,7 @@ function Poster({ s }: { s: StationRow }) {
   const tr = (l: string) => s.countries.country_translations.find((x) => x.lang === l)?.name ?? '';
   return (
     <div data-pdf-page className="flex h-[1123px] w-[794px] flex-col items-center justify-between bg-white p-12 text-center" style={{ borderTop: `28px solid ${s.countries.stamp_color}` }}>
-      <div className="flex w-full items-center justify-between"><SchoolLogo className="h-20 w-20" /><div className="font-display text-xl tracking-[0.3em] text-navy-700">AJYAL PASSPORT</div><AppMark size={80} /></div>
+      <div className="flex w-full items-center justify-between"><AppMark size={110} /><div className="font-display text-xl tracking-[0.3em] text-navy-700">AJYAL PASSPORT</div><div className="w-[110px]" /></div>
       <div className="space-y-3">
         <Flag iso2={s.countries.iso2} className="mx-auto h-28 w-40" />
         <div className="text-6xl font-bold text-navy-900">{s.countries.stamp_motif} {tr('en')}</div>

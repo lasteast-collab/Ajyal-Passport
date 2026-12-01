@@ -113,6 +113,15 @@ function where(m: Meta, table: string, filters: Filter[] = [], params: unknown[]
   return w.length ? ` where ${w.join(' and ')}` : '';
 }
 
+/** Columns the current role may read — writes return only these, so tables with
+ *  column-level grants (e.g. app_settings, whose access-code hash is hidden) can be edited. */
+async function returning(c: DbClient, table: string) {
+  const cols = (await c.query(
+    `select a.attname from pg_attribute a where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped
+       and has_column_privilege(a.attrelid, a.attnum, 'SELECT') order by a.attnum`, [`public.${table}`])).rows.map((x: { attname: string }) => `t0.${ident(x.attname)}`);
+  return cols.length ? cols.join(', ') : 'null';
+}
+
 export async function runTable(c: DbClient, m: Meta, r: TableRequest): Promise<unknown[]> {
   if (!m.columns.has(r.table)) throw new RestError(`unknown table: ${r.table}`);
   const T = `public.${ident(r.table)}`;
@@ -137,7 +146,7 @@ export async function runTable(c: DbClient, m: Meta, r: TableRequest): Promise<u
       const upd = cols.filter((col) => !target.includes(col));
       sql += ` on conflict (${target.map(ident).join(', ')}) do ${upd.length ? `update set ${upd.map((col) => `${ident(col)} = excluded.${ident(col)}`).join(', ')}` : 'nothing'}`;
     }
-    return (await c.query(`with t0 as (${sql} returning *) select ${proj} from t0`, params)).rows;
+    return (await c.query(`with t0 as (${sql} returning ${await returning(c, r.table)}) select ${proj} from t0`, params)).rows;
   }
 
   if (!r.filters?.length) throw new RestError('update/delete require a filter');
@@ -145,11 +154,11 @@ export async function runTable(c: DbClient, m: Meta, r: TableRequest): Promise<u
     const sets = Object.entries(rows[0] ?? {}).map(([col, v]) => `${ident(col)} = ${encode(m, r.table, col, v, params)}`);
     if (!sets.length) return [];
     const w = where(m, r.table, r.filters, params);
-    return (await c.query(`update ${T} t0 set ${sets.join(', ')}${w} returning t0.*`, params)).rows;
+    return (await c.query(`update ${T} t0 set ${sets.join(', ')}${w} returning ${await returning(c, r.table)}`, params)).rows;
   }
   if (r.op === 'delete') {
     const w = where(m, r.table, r.filters, params);
-    return (await c.query(`delete from ${T} t0${w} returning t0.*`, params)).rows;
+    return (await c.query(`delete from ${T} t0${w} returning ${await returning(c, r.table)}`, params)).rows;
   }
   throw new RestError(`unsupported operation ${r.op}`);
 }

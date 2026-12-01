@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import type { PassportData } from '../lib/types';
 import { useI18n } from '../lib/i18n';
-import { AppMark, EventLogo, Flag, SchoolLogo } from './Brand';
+import { AppMark, Flag } from './Brand';
 
 /** Official certificate, laid out at A4 landscape (1123×794 px). */
 export const Certificate = forwardRef<HTMLDivElement, { p: PassportData }>(function Certificate({ p }, ref) {
@@ -14,12 +14,12 @@ export const Certificate = forwardRef<HTMLDivElement, { p: PassportData }>(funct
       <div className="absolute inset-9 rounded-[18px] border border-navy-300" />
       <div className="relative flex h-full flex-col items-center justify-between px-16 py-10 text-center">
         <div className="flex w-full items-center justify-between">
-          <SchoolLogo className="h-24 w-24 ring-2 ring-gold-400" />
+          <AppMark size={120} />
           <div className="min-w-0 flex-1 px-6">
             <div className="font-display text-lg tracking-[0.25em] text-navy-600">{t('school')} · {t('city')}</div>
             <h1 className="gold-foil mt-2 whitespace-nowrap font-display text-[2.6rem] font-bold leading-tight tracking-[0.06em]">{t('certificate_title')}</h1>
           </div>
-          <EventLogo className="h-24 w-24" />
+          <div className="w-[120px] shrink-0" />
         </div>
         <div className="space-y-3">
           <p className="text-xl text-navy-600">{t('certificate_body')}</p>
@@ -39,7 +39,7 @@ export const Certificate = forwardRef<HTMLDivElement, { p: PassportData }>(funct
         </div>
         <div className="flex w-full items-end justify-between">
           <div className="w-56 border-t-2 border-navy-300 pt-1 text-sm text-navy-600">{t('principal')}</div>
-          <AppMark size={90} />
+          <div className="font-display text-sm tracking-[0.3em] text-gold-600">AJYAL · AROUND THE WORLD</div>
           <div className="w-56 border-t-2 border-navy-300 pt-1 text-sm text-navy-600">{t('event_coordinator')}</div>
         </div>
       </div>

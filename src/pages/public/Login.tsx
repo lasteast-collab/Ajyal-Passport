@@ -4,17 +4,31 @@ import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
 import { backend, isConfigured } from '../../lib/backend';
 import { errorText } from '../../lib/api';
-import { AppMark, SchoolLogo } from '../../components/Brand';
+import { AppMark } from '../../components/Brand';
 import { LanguageSwitcher, homeFor } from '../../components/Shell';
-import { Button, ErrorBox, Field, Input } from '../../components/ui';
+import { Button, ErrorBox, Field, Input, cx } from '../../components/ui';
 
+type ClassOpt = { id: string; name: string; grade: string | null };
+
+/**
+ * Sign-in page.
+ *  - Students (default): type first + last name and pick their class — no password.
+ *    The same name in the same class always opens the same passport.
+ *  - Students with a printed card, teachers and admins: username + password.
+ */
 export default function Login() {
   const { t } = useI18n();
-  const { signIn, profile } = useAuth();
+  const { signIn, studentSignIn, profile } = useAuth();
   const [params] = useSearchParams();
   const nav = useNavigate();
   const staff = params.get('staff') === '1';
   const next = params.get('next');
+  const [usePassword, setUsePassword] = useState(staff);
+  const [selfOn, setSelfOn] = useState<boolean | null>(staff ? false : null);
+  const [classes, setClasses] = useState<ClassOpt[]>([]);
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [classId, setClassId] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -22,13 +36,22 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
+  useEffect(() => { setUsePassword(staff); }, [staff]);
   useEffect(() => {
     if (!isConfigured) return;
+    backend.auth.classes().then(({ data }) => {
+      if (!data) { setSelfOn(false); return; }
+      setSelfOn(data.enabled);
+      setClasses(data.classes);
+      setNeedCode(data.access_code_required);
+    }).catch(() => setSelfOn(false));
     backend.from('app_settings').select('access_code_required').eq('id', 1).maybeSingle().then(({ data }) => setNeedCode(!!data?.access_code_required));
   }, []);
   useEffect(() => { if (profile) nav(next && next.startsWith('/') ? next : homeFor(profile.role), { replace: true }); }, [profile, next, nav]);
 
-  async function submit(e: FormEvent) {
+  const passwordMode = staff || usePassword || selfOn === false;
+
+  async function submitPassword(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setErr('');
     try {
@@ -40,27 +63,76 @@ export default function Login() {
     finally { setBusy(false); }
   }
 
+  async function submitName(e: FormEvent) {
+    e.preventDefault();
+    if (!classId) { setErr(t('err_class_required')); return; }
+    setBusy(true); setErr('');
+    try {
+      const r = await studentSignIn(first, last, classId, code);
+      if (r === 'bad_access_code') setErr(t('access_code_wrong'));
+      else if (r === 'inactive') setErr(t('account_inactive'));
+    } catch (e2) { setErr(errorText(e2, t)); }
+    finally { setBusy(false); }
+  }
+
   return (
     <div className="passport-cover flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="mb-4"><LanguageSwitcher light /></div>
-      <form onSubmit={submit} className="anim-pop w-full max-w-sm rounded-[28px] bg-white p-6 shadow-passport">
+      <div className="anim-pop w-full max-w-md rounded-[28px] bg-white p-6 shadow-passport">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
-          <div className="flex items-center gap-2"><AppMark size={60} /><SchoolLogo className="h-14 w-14 ring-1 ring-navy-100" /></div>
+          <AppMark size={128} />
           <h1 className="text-xl font-bold text-navy-900">{staff ? t('staff_login') : t('student_login')}</h1>
-          <p className="text-sm text-slate-500">{t('login_hint')}</p>
+          <p className="text-sm text-slate-500">{passwordMode ? t('login_hint') : t('self_signin_hint')}</p>
         </div>
-        <div className="space-y-3">
-          <Field label={t('username')}><Input autoComplete="username" autoCapitalize="none" dir="ltr" required value={username} onChange={(e) => setUsername(e.target.value)} /></Field>
-          <Field label={t('password')}><Input type="password" autoComplete="current-password" dir="ltr" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          {needCode && !staff && <Field label={t('access_code')}><Input dir="ltr" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} required /></Field>}
-          <ErrorBox>{err}</ErrorBox>
-          <Button type="submit" variant="turq" className="w-full text-lg" loading={busy}>{t('login')}</Button>
-        </div>
+
+        {selfOn === null && !staff ? (
+          <div className="flex justify-center py-8"><span className="h-8 w-8 animate-spin rounded-full border-4 border-turq-200 border-t-turq-600" aria-label={t('loading')} /></div>
+        ) : passwordMode ? (
+          <form onSubmit={submitPassword} className="space-y-3">
+            <Field label={t('username')}><Input autoComplete="username" autoCapitalize="none" dir="ltr" required value={username} onChange={(e) => setUsername(e.target.value)} /></Field>
+            <Field label={t('password')}><Input type="password" autoComplete="current-password" dir="ltr" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+            {needCode && !staff && <Field label={t('access_code')}><Input dir="ltr" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} required /></Field>}
+            <ErrorBox>{err}</ErrorBox>
+            <Button type="submit" variant="turq" className="w-full text-lg" loading={busy}>{t('login')}</Button>
+            {!staff && selfOn && (
+              <button type="button" className="w-full text-center text-sm text-turq-700 hover:underline" onClick={() => { setUsePassword(false); setErr(''); }}>{t('sign_in_with_name')}</button>
+            )}
+          </form>
+        ) : (
+          <form onSubmit={submitName} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('first_name')}><Input autoComplete="given-name" required minLength={2} maxLength={40} value={first} onChange={(e) => setFirst(e.target.value)} className="text-lg" /></Field>
+              <Field label={t('last_name')}><Input autoComplete="family-name" required minLength={2} maxLength={40} value={last} onChange={(e) => setLast(e.target.value)} className="text-lg" /></Field>
+            </div>
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold text-navy-800">{t('choose_class')}</legend>
+              {classes.length === 0 ? (
+                <p className="rounded-xl bg-gold-50 p-3 text-sm text-gold-800">{t('no_classes_yet')}</p>
+              ) : (
+                <div role="radiogroup" className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
+                  {classes.map((c) => (
+                    <button key={c.id} type="button" role="radio" aria-checked={classId === c.id} onClick={() => { setClassId(c.id); setErr(''); }}
+                      className={cx('rounded-2xl border-2 px-3 py-3 text-center font-semibold transition',
+                        classId === c.id ? 'border-turq-500 bg-turq-50 text-turq-800 shadow-sm' : 'border-navy-100 bg-white text-navy-800 hover:border-turq-300')}>
+                      <span className="block text-base leading-tight">{c.name}</span>
+                      {c.grade && <span className="block text-xs font-normal text-slate-500">{t('grade')} {c.grade}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+            {needCode && <Field label={t('access_code')}><Input dir="ltr" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} required /></Field>}
+            <ErrorBox>{err}</ErrorBox>
+            <Button type="submit" variant="turq" className="w-full text-lg" loading={busy} disabled={classes.length === 0}>🧳 {t('start_journey')}</Button>
+            <button type="button" className="w-full text-center text-sm text-navy-600 hover:underline" onClick={() => { setUsePassword(true); setErr(''); }}>{t('have_password')}</button>
+          </form>
+        )}
+
         <div className="mt-4 flex justify-between text-sm">
           <Link to="/" className="text-navy-600 hover:underline">← {t('back')}</Link>
           <Link to={staff ? '/login' : '/login?staff=1'} className="text-turq-700 hover:underline">{staff ? t('student_login') : t('staff_login')}</Link>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

@@ -218,6 +218,67 @@ await test('avatars: students pick only from the approved set, and only their ow
   eq((await rpc(student, 'set_my_avatar', { p_avatar: '' })).data, null);
 });
 
+await test('student self sign-in: class list is public; name + class creates or reopens one passport', async () => {
+  const cl = await req('auth/classes');
+  eq(cl.status, 200); eq(cl.body.data.enabled, true);
+  const byName = (n: string) => (cl.body.data.classes as { id: string; name: string }[]).find((c) => c.name === n)!.id;
+  const c10a = byName('10A'), c10b = byName('10B');
+  const self = async (first: string, last: string, class_id: string, extra: Record<string, unknown> = {}) => {
+    const jar: Jar = {};
+    const r = await req('auth/student', { first_name: first, last_name: last, class_id, ...extra }, jar);
+    return { jar, r };
+  };
+  eq((await self('A', 'Haddad', c10a)).r.body.error.message, 'invalid_name');
+  eq((await self('Lina', '<script>', c10a)).r.body.error.message, 'invalid_name');
+  eq((await self('Lina', 'Saleh', 'not-a-class')).r.body.error.message, 'class_required');
+  eq((await self('Lina', 'Saleh', '00000000-0000-4000-8000-000000000000')).r.body.error.message, 'class_required');
+  // New student → account in 10B, no password, session cookie set
+  const n = await self('Lina', 'Saleh', c10b);
+  eq(n.r.status, 200); eq(n.r.body.created, true);
+  assert(/HttpOnly/.test(n.r.headers.get('set-cookie')!), 'session cookie');
+  const id = n.r.body.user.id as string;
+  const row = (await owner(`select p.role, p.first_name, u.password_hash, (select array_agg(c.name) from class_members m join classes c on c.id = m.class_id where m.profile_id = p.id) cls from profiles p join auth.users u on u.id = p.id where p.id = $1`, [id]))[0];
+  eq([row.role, row.first_name, row.password_hash, row.cls], ['student', 'Lina', null, ['10B']]);
+  eq((await rpc(n.jar, 'get_passport')).data.student.first_name, 'Lina');
+  // Same name again (different case/spacing) → the same passport
+  const again = await self('  lina ', 'SALEH', c10b);
+  eq(again.r.body.created, false); eq(again.r.body.user.id, id);
+  // Same name in another class is a different student
+  const other = await self('Lina', 'Saleh', c10a);
+  eq(other.r.body.created, true); assert(other.r.body.user.id !== id, 'different student');
+  // A student created by the admin is recognised by name in their class (keeps their stamps)
+  const layan = (await owner(`select id from profiles where username = 'layan.h'`))[0].id;
+  eq((await self('Layan', 'Haddad', c10a)).r.body.user.id, layan);
+  // Arabic names, with letter variants matched
+  const ar = await self('أحمد', 'يافاوي', c10a);
+  eq(ar.r.body.created, true);
+  eq((await self('احمد', 'يافاوي', c10a)).r.body.user.id, ar.r.body.user.id);
+  // Password login stays impossible for a self-registered student
+  const uname = (await owner(`select username from profiles where id = $1`, [id]))[0].username;
+  eq((await login(uname, 'anything-at-all')).r.body.error.message, 'invalid_credentials');
+  // Deactivated students cannot sign back in by name
+  await owner(`update profiles set is_active = false where id = $1`, [id]);
+  eq((await self('Lina', 'Saleh', c10b)).r.body.error.message, 'account_inactive');
+  // Access code applies; admins can switch self sign-in off
+  await rpc(admin, 'admin_set_access_code', { p_required: true, p_code: 'JAFFA26' });
+  eq((await self('Omar', 'Khalil', c10a)).r.body.error.message, 'bad_access_code');
+  eq((await self('Omar', 'Khalil', c10a, { access_code: 'JAFFA26' })).r.status, 200);
+  await rpc(admin, 'admin_set_access_code', { p_required: false });
+  await owner(`update app_settings set student_self_signin = false where id = 1`);
+  eq((await self('Omar', 'Khalil', c10a)).r.body.error.message, 'self_signin_disabled');
+  eq((await req('auth/classes')).body.data.classes.length, 0);
+  await owner(`update app_settings set student_self_signin = true where id = 1`);
+});
+
+await test('settings: admins can toggle self sign-in; students cannot', async () => {
+  const up = await req('table', { table: 'app_settings', op: 'update', values: { student_self_signin: false }, filters: [['eq', 'id', 1]] }, admin);
+  eq(up.status, 200, JSON.stringify(up.body));
+  eq((await owner(`select student_self_signin from app_settings`))[0].student_self_signin, false);
+  await req('table', { table: 'app_settings', op: 'update', values: { student_self_signin: true }, filters: [['eq', 'id', 1]] }, student);
+  eq((await owner(`select student_self_signin from app_settings`))[0].student_self_signin, false, 'student update ignored');
+  await owner(`update app_settings set student_self_signin = true where id = 1`);
+});
+
 await test('logout clears the cookie', async () => {
   const r = await req('auth/logout', {}, student);
   assert(/Max-Age=0/.test(r.headers.get('set-cookie')!), 'cleared');

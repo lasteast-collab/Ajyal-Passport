@@ -1,7 +1,7 @@
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
-import { AppMark, EventLogo, SchoolLogo } from '../../components/Brand';
+import { AppMark } from '../../components/Brand';
 import { AccessibilityButton, LanguageSwitcher, homeFor } from '../../components/Shell';
 
 export default function Welcome() {
@@ -13,12 +13,12 @@ export default function Welcome() {
       <div className="pointer-events-none absolute -end-32 -top-32 h-96 w-96 rounded-full bg-turq-500/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -start-20 h-96 w-96 rounded-full bg-gold-400/10 blur-3xl" />
       <header className="relative mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-        <div className="flex items-center gap-3"><SchoolLogo className="h-12 w-12" /><span className="text-sm text-navy-100">{t('school')} · {t('city')}</span></div>
+        <div className="flex items-center gap-3"><span className="text-sm text-navy-100">{t('school')} · {t('city')}</span></div>
         <div className="flex items-center gap-2"><LanguageSwitcher light /><AccessibilityButton light /></div>
       </header>
       <main className="relative mx-auto grid max-w-5xl items-center gap-10 px-5 pb-16 pt-6 md:grid-cols-2">
         <div className="anim-slide-up space-y-6">
-          <div className="flex items-center gap-4"><AppMark size={84} className="anim-float" /><EventLogo className="h-24 w-24 rounded-full bg-white/95 p-1" /></div>
+          <AppMark size={150} className="anim-float drop-shadow-xl" />
           <div>
             <p className="font-display text-sm tracking-[0.3em] text-gold-300">AJYAL HIGH SCHOOL PASSPORT</p>
             <h1 className="mt-2 text-4xl font-bold leading-tight md:text-5xl">{t('welcome_title')}</h1>

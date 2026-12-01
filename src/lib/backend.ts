@@ -79,6 +79,19 @@ export const backend = {
       listeners.forEach((l) => l('SIGNED_IN', s));
       return { data: s, error: null };
     },
+    /** Classrooms for student self sign-in (public). */
+    async classes(): Promise<Res<{ enabled: boolean; access_code_required: boolean; classes: { id: string; name: string; grade: string | null }[] }>> {
+      return call('auth/classes');
+    },
+    /** Student self sign-in with name + classroom (no password). */
+    async studentSignIn(firstName: string, lastName: string, classId: string, accessCode?: string): Promise<Res<Session & { created: boolean }>> {
+      const r = await post<{ user: SessionUser; created: boolean }>('auth/student', { first_name: firstName, last_name: lastName, class_id: classId, access_code: accessCode ?? '' });
+      if (r.error) return { data: null, error: r.error };
+      const body = r.data as unknown as { user: SessionUser; created: boolean };
+      const s: Session = { user: body.user };
+      listeners.forEach((l) => l('SIGNED_IN', s));
+      return { data: { ...s, created: body.created }, error: null };
+    },
     async signOut() {
       await post('auth/logout', {}).catch(() => undefined);
       listeners.forEach((l) => l('SIGNED_OUT', null));
