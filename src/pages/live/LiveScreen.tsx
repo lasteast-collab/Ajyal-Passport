@@ -79,6 +79,7 @@ function LiveInner() {
         </div>
         <div className="flex items-center gap-2 no-print">
           <LanguageSwitcher light />
+          <Link to={`/live/board/${eventId}`} className="btn btn-sm border border-gold-400/60 text-gold-200">🛫 {t('nav_board')}</Link>
           <button className="btn btn-sm border border-white/20 text-white" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : root.current?.requestFullscreen())}>⛶ {t('live_fullscreen')}</button>
           <button className="btn btn-sm text-white/70" onClick={() => nav(-1)}>✕</button>
         </div>

@@ -286,6 +286,35 @@ await test('settings: admins can toggle self sign-in; students cannot', async ()
   await owner(`update app_settings set student_self_signin = true where id = 1`);
 });
 
+await test('departures board: admins build the flight schedule, staff see it, students cannot', async () => {
+  const ev = (await owner(`select id from events where is_default`))[0].id;
+  const start = new Date(Date.now() + 5 * 60_000).toISOString();
+  eq((await rpc(teacher, 'admin_generate_flights', { p_event_id: ev, p_start: start, p_minutes: 20 })).error.message, 'admins_only');
+  eq((await rpc(admin, 'admin_generate_flights', { p_event_id: ev, p_start: start, p_minutes: 2 })).error.message, 'invalid_duration');
+  const n = (await rpc(admin, 'admin_generate_flights', { p_event_id: ev, p_start: start, p_minutes: 20 })).data as number;
+  const nStations = (await owner(`select count(*)::int n from stations where event_id = $1 and is_active`, [ev]))[0].n;
+  const nClasses = (await owner(`select count(distinct class_id)::int n from event_participants where event_id = $1 and class_id is not null`, [ev]))[0].n;
+  eq(n, nStations * nClasses, 'every class flies to every country once');
+  // each class visits each station exactly once, never two places at the same time
+  const dup = await owner(`select class_id, station_id, count(*) from flights where event_id = $1 group by 1, 2 having count(*) > 1
+                           union all select class_id, null, count(*) from flights where event_id = $1 group by class_id, departs_at having count(*) > 1`, [ev]);
+  eq(dup.length, 0);
+  const b = (await rpc(teacher, 'flight_board', { p_event_id: ev })).data;
+  eq(b.flights.length, n);
+  const f0 = b.flights[0];
+  assert(f0.flight_no === 'AJ101' && f0.country.iso2 && f0.gate.en && typeof f0.class_students === 'number', JSON.stringify(f0));
+  eq((await rpc(student, 'flight_board', { p_event_id: ev })).error.message, 'staff_only');
+  eq((await req('table', { table: 'flights', op: 'select' }, student)).body.data.length, 0, 'students read no flights');
+  // admins edit single flights through the table endpoint; teachers cannot
+  const up = await req('table', { table: 'flights', op: 'update', values: { remark: 'delayed' }, filters: [['eq', 'id', f0.id]] }, admin);
+  eq(up.status, 200);
+  await req('table', { table: 'flights', op: 'update', values: { remark: 'cancelled' }, filters: [['eq', 'id', f0.id]] }, teacher);
+  eq((await owner(`select remark from flights where id = $1`, [f0.id]))[0].remark, 'delayed');
+  // regenerate replaces the schedule
+  eq((await rpc(admin, 'admin_generate_flights', { p_event_id: ev, p_start: start, p_minutes: 15 })).data, n);
+  eq((await owner(`select count(*)::int n from flights where event_id = $1`, [ev]))[0].n, n);
+});
+
 await test('logout clears the cookie', async () => {
   const r = await req('auth/logout', {}, student);
   assert(/Max-Age=0/.test(r.headers.get('set-cookie')!), 'cleared');

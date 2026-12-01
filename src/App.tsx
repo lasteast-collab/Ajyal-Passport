@@ -35,6 +35,8 @@ const Teams = lazy(() => import('./pages/admin/Teams'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
 const Audit = lazy(() => import('./pages/admin/Audit'));
 const LiveScreen = lazy(() => import('./pages/live/LiveScreen'));
+const DeparturesBoard = lazy(() => import('./pages/live/DeparturesBoard'));
+const Flights = lazy(() => import('./pages/admin/Flights'));
 
 /** QR codes encode https://<site>/scan/<token>; this forwards to the student station page (login first if needed). */
 function ScanRedirect() {
@@ -97,6 +99,8 @@ export default function App() {
                 <Route path="/verify/:code" element={<Verify />} />
                 <Route path="/scan/:token" element={<ScanRedirect />} />
                 <Route path="/live" element={<LiveScreen />} />
+                <Route path="/live/board" element={<DeparturesBoard />} />
+                <Route path="/live/board/:eventId" element={<DeparturesBoard />} />
                 <Route path="/live/:eventId" element={<LiveScreen />} />
                 <Route path="/s" element={<StudentShell />}>
                   <Route index element={<StudentHome />} />
@@ -126,6 +130,7 @@ export default function App() {
                   <Route path="activities/:stationId" element={<ActivityBuilder />} />
                   <Route path="achievements" element={<AchievementsAdmin />} />
                   <Route path="teams" element={<Teams />} />
+                  <Route path="flights" element={<Flights />} />
                   <Route path="reports" element={<Reports />} />
                   <Route path="settings" element={<Settings />} />
                   <Route path="audit" element={<Audit />} />

@@ -26,7 +26,7 @@ const RPC = new Set([
   'resolve_station', 'start_attempt', 'get_attempt', 'check_answer', 'submit_attempt', 'get_passport', 'my_events', 'set_my_language',
   'verify_stamp', 'verify_access_code', 'leaderboard', 'live_stats', 'analytics', 'set_my_avatar',
   'admin_regenerate_qr', 'admin_set_qr_active', 'admin_set_access_code', 'admin_reset_event_progress', 'admin_grant_achievement',
-  'admin_save_question', 'admin_duplicate_question',
+  'admin_save_question', 'admin_duplicate_question', 'flight_board', 'admin_generate_flights',
 ]);
 const MAX_UPLOAD = 15 * 1024 * 1024;
 

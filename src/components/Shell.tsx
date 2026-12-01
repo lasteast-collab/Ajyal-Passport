@@ -124,10 +124,11 @@ const adminNav: NavItem[] = [
   { to: '/a/stations', icon: '📍', key: 'nav_stations' }, { to: '/a/achievements', icon: '🏅', key: 'nav_achievements' },
   { to: '/a/teams', icon: '🤝', key: 'nav_teams' }, { to: '/a/reports', icon: '📑', key: 'nav_reports' },
   { to: '/a/settings', icon: '⚙️', key: 'nav_settings' }, { to: '/a/audit', icon: '🧾', key: 'nav_audit' },
-  { to: '/live', icon: '📺', key: 'nav_live' },
+  { to: '/a/flights', icon: '✈️', key: 'nav_flights' },
+  { to: '/live', icon: '📺', key: 'nav_live' }, { to: '/live/board', icon: '🛫', key: 'nav_board' },
 ];
 const teacherNav: NavItem[] = [
-  { to: '/t', icon: '📊', key: 'nav_dashboard', end: true }, { to: '/t/reports', icon: '📑', key: 'nav_reports' }, { to: '/live', icon: '📺', key: 'nav_live' },
+  { to: '/t', icon: '📊', key: 'nav_dashboard', end: true }, { to: '/t/reports', icon: '📑', key: 'nav_reports' }, { to: '/live', icon: '📺', key: 'nav_live' }, { to: '/live/board', icon: '🛫', key: 'nav_board' },
 ];
 
 export function StaffShell({ role }: { role: 'admin' | 'teacher' }) {
