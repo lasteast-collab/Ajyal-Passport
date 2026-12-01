@@ -156,11 +156,12 @@ export function StaffShell({ role }: { role: 'admin' | 'teacher' }) {
           <OfflineBanner />
           <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-navy-100 bg-white/95 px-4 py-2.5 backdrop-blur no-print">
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setOpen(true)} aria-label="Menu">☰</button>
-            <div className="text-sm font-semibold text-navy-800">{role === 'admin' ? t('admin_dashboard') : t('teacher_dashboard')}</div>
-            <div className="flex items-center gap-2">
+            <div className="hidden min-w-0 truncate text-sm font-semibold text-navy-800 sm:block">{role === 'admin' ? t('admin_dashboard') : t('teacher_dashboard')}</div>
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <LanguageSwitcher />
               <AccessibilityButton />
-              <button className="btn-outline btn-sm" onClick={async () => { await signOut(); nav('/'); }}>{profile?.first_name} · {t('logout')}</button>
+              <button className="btn-outline btn-sm shrink-0" onClick={async () => { await signOut(); nav('/'); }} aria-label={t('logout')}>
+                <span aria-hidden className="sm:hidden">⎋</span><span className="hidden sm:inline">{profile?.first_name} · {t('logout')}</span></button>
             </div>
           </header>
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6"><Outlet /></main>
