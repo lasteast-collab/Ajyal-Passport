@@ -162,7 +162,7 @@ export function StaffShell({ role }: { role: 'admin' | 'teacher' }) {
               <LanguageSwitcher />
               <AccessibilityButton />
               <button className="btn-outline btn-sm shrink-0" onClick={async () => { await signOut(); nav('/'); }} aria-label={t('logout')}>
-                <span aria-hidden className="sm:hidden">⎋</span><span className="hidden sm:inline">{profile?.first_name} · {t('logout')}</span></button>
+                <span aria-hidden className="sm:hidden">🚪</span><span className="hidden sm:inline">{profile?.first_name} · {t('logout')}</span></button>
             </div>
           </header>
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6"><Outlet /></main>

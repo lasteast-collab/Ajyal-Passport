@@ -69,6 +69,7 @@ export default function Dashboard() {
         actions={<>
           <EventPicker events={events} value={eventId} onChange={setEventId} />
           <Link to={`/live/${eventId ?? ''}`} className="btn-gold btn-sm">📺 {t('nav_live')}</Link>
+          <Link to={eventId ? `/live/board/${eventId}` : '/live/board'} className="btn-sm btn border border-[#ffd23f] bg-[#111418] text-[#ffd23f] hover:bg-black">🛫 {t('nav_board')}</Link>
         </>} />
       {error ? <ErrorBox>{errorText(error, t)}</ErrorBox> : null}
       {loading || !a ? <PageLoader /> : (
