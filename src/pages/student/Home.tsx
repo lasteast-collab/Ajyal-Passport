@@ -8,11 +8,14 @@ import { WorldMap } from '../../components/WorldMap';
 import { PassportStamp } from '../../components/PassportStamp';
 import { AchievementBadge } from '../../components/Achievement';
 import { Card, EmptyState, ErrorBox, InfoBox, PageLoader, ProgressBar, StatCard, cx } from '../../components/ui';
+import { Avatar, AvatarPicker } from '../../components/AvatarPicker';
+import { useState } from 'react';
 
 export default function StudentHome() {
   const { t, tr, lang } = useI18n();
   const { profile } = useAuth();
-  const { data: p, loading, error } = usePassport();
+  const { data: p, loading, error, reload } = usePassport();
+  const [picker, setPicker] = useState(false);
   if (loading) return <PageLoader />;
   if (error) return <ErrorBox>{errorText(error, t)}</ErrorBox>;
   if (!p?.event) return <Card className="p-6"><EmptyState icon="🧳">{t('no_event')}</EmptyState></Card>;
@@ -27,8 +30,16 @@ export default function StudentHome() {
         <div className="guilloche absolute inset-0 opacity-30" />
         <div className="relative space-y-3">
           <div className="text-sm text-turq-200">{tr(p.event.name)}</div>
-          <h1 className="text-2xl font-bold">{t('hello', { name: profile?.nickname || profile?.first_name || '' })} 👋</h1>
-          <p className="text-navy-100">{t('ready_to_explore')}</p>
+          <div className="flex items-center gap-3">
+            <button onClick={() => setPicker(true)} className="group relative shrink-0" aria-label={t('choose_avatar')}>
+              <Avatar url={profile?.avatar_url} emoji={profile?.avatar_emoji} className="h-16 w-16 ring-gold-400" />
+              <span className="absolute -bottom-1 -end-1 flex h-6 w-6 items-center justify-center rounded-full bg-gold-400 text-xs text-navy-950 shadow group-hover:scale-110" aria-hidden>✎</span>
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold">{t('hello', { name: profile?.nickname || profile?.first_name || '' })} 👋</h1>
+              <p className="text-navy-100">{profile?.avatar_url ? t('ready_to_explore') : <button className="font-semibold text-gold-300 underline-offset-4 hover:underline" onClick={() => setPicker(true)}>🪪 {t('avatar_prompt')}</button>}</p>
+            </div>
+          </div>
           <div>
             <div className="mb-1.5 flex justify-between text-sm"><span>{t('countries_completed', { done: p.totals.required_done, total: p.totals.required })}</span><b>{p.totals.completion_pct}%</b></div>
             <ProgressBar value={p.totals.completion_pct} className="bg-white/15" color="bg-gradient-to-r from-turq-400 to-gold-400" />
@@ -80,6 +91,7 @@ export default function StudentHome() {
         <Link to="/s/achievements" className="block"><Card className="flex gap-3 overflow-x-auto p-4">{earnedBadges.map((a) => <AchievementBadge key={a.id} a={a} size="sm" />)}</Card></Link>
       )}
 
+      <AvatarPicker open={picker} onClose={() => setPicker(false)} onSaved={() => void reload()} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Link to="/s/certificate" className="btn-outline">🎓 {t('nav_certificate')}</Link>
         <Link to="/s/history" className="btn-outline">🗂 {t('nav_history')}</Link>

@@ -8,6 +8,7 @@ import { backend } from '../lib/backend';
 import { useOnline, usePendingCount } from '../lib/offline';
 import type { Role } from '../lib/types';
 import { Wordmark } from './Brand';
+import { Avatar } from './AvatarPicker';
 import { Modal, PageLoader, Toggle, cx } from './ui';
 
 export function LanguageSwitcher({ light }: { light?: boolean }) {
@@ -90,6 +91,7 @@ export function StudentShell() {
             <div className="flex items-center gap-1">
               <AccessibilityButton light />
               <button className="btn btn-sm text-white hover:bg-white/10" onClick={async () => { await signOut(); nav('/'); }} title={t('logout')} aria-label={t('logout')}>
+                <Avatar url={profile?.avatar_url} emoji={profile?.avatar_emoji} className="h-8 w-8 text-sm ring-white/40" />
                 <span className="hidden text-sm sm:inline">{profile?.first_name}</span><span aria-hidden>⎋</span>
               </button>
             </div>

@@ -31,7 +31,7 @@ The demo event, **"Around the World with Ajyal"**, has five fully configured cou
 
 | Area | Highlights |
 |---|---|
-| **Student** | Passport with an opening animation, page turns, MRZ data page, travel map and stamp pages · QR scanner with a manual-code fallback · country introduction with audio, images, video and facts · 12 question types · immediate or end-of-activity feedback · full-screen stamping celebration · interactive world map (grey/yellow/green) · achievements · certificate PDF · passport PDF · event history · optional leaderboard |
+| **Student** | Choose an avatar for the passport from 166 school avatars (classic, cartoon, portrait, fun faces) · passport with an opening animation, page turns, MRZ data page, travel map and stamp pages · QR scanner with a manual-code fallback · country introduction with audio, images, video and facts · 12 question types · immediate or end-of-activity feedback · full-screen stamping celebration · interactive world map (grey/yellow/green) · achievements · certificate PDF · passport PDF · event history · optional leaderboard |
 | **Teacher** | Dashboard for their own classes · per-country progress matrix · charts · search and filters · individual passports · answer review · CSV/Excel export (if the event allows it) |
 | **Administrator** | Students and teachers (single, CSV or Excel import, printable login cards, password reset, deactivate) · classes · events and settings · countries and stamp designer · stations, QR codes and printable posters · activity builder with live preview, templates and duplication · achievements · teams · reports · branding and logo upload · school access code · reset event progress · audit log |
 | **Live screen** | Projector view at `/live`: animated world map, counters, latest stamps (refreshed every 5 seconds), class progress, and an option to hide names |
@@ -107,7 +107,7 @@ Student accounts persist between events. Each event has its own passport, and pa
 npm install
 npm run typecheck    # front end + server
 npm test             # unit tests (grading parity, QR parsing, CSV export)
-npm run test:db      # 36 database tests + 15 API tests, on an embedded PostgreSQL
+npm run test:db      # 36 database tests + 16 API tests, on an embedded PostgreSQL
 npm run build
 netlify dev          # full local stack (site + API + local database), needs Netlify CLI ≥ 26
 ```
@@ -116,7 +116,7 @@ netlify dev          # full local stack (site + API + local database), needs Net
 ```
 netlify/
   database/migrations/  000 platform (roles, accounts) · 100 schema · 200 security & RLS
-                        300 game logic · 400 API access · 500 demo event · 600 demo accounts
+                        300 game logic · 400 API access · 500 demo event · 600 demo accounts · 700 avatars
   functions/api.mts     the API entry point (/api/*)
 server/                 API code: auth.ts (passwords, sessions) · api.ts (routes) · rest.ts (table access) · db.ts
 db/seed-data/           readable demo data → scripts/build-seed.mjs generates migrations 500 and 600
@@ -132,7 +132,7 @@ tests/
 
 ### Testing performed
 * **Database (36 tests):** scanning never stamps · answer keys stay hidden · students can't insert stamps, edit scores or change their role · wrong answers fail · a missing required question fails · success awards exactly one stamp · duplicate submissions are de-duplicated · duplicate stamps are rejected by the database · attempt limits · enforced order · disabled stations · closed events · teachers see only their classes · regenerated QR codes invalidate the old ones · time limits · bonus points · all achievements unlock · leaderboard privacy · live-screen name hiding · public verification · access code · rate limits · reset.
-* **API (15 tests):** health · hashed demo passwords · login, cookie flags and wrong passwords · request protection · forged cookies · function allow-list · full student journey over HTTP · row-level security through the table access · nested admin queries · admin insert/update/upsert/delete · account create, reset, deactivate (sessions revoked) and delete · access code · login rate limit · uploads · logout.
+* **API (16 tests):** avatars (approved set only, own profile only) · health · hashed demo passwords · login, cookie flags and wrong passwords · request protection · forged cookies · function allow-list · full student journey over HTTP · row-level security through the table access · nested admin queries · admin insert/update/upsert/delete · account create, reset, deactivate (sessions revoked) and delete · access code · login rate limit · uploads · logout.
 * **Browser end-to-end** (headless Chrome, real front end against the real API code and migrations): login → scan → every question type → failed attempt (no stamp) → retry → celebration → three countries → passport, map, achievements, certificate, leaderboard, scanner → invalid code → Arabic and Hebrew RTL → live screen → admin and teacher dashboards → every admin page, creating a class and a student. No console errors.
 
 **Before the event:** test the QR camera on a real iPhone (Safari) and a real Android phone (Chrome).

@@ -163,6 +163,11 @@ const en = {
   live_headline: 'AJYAL STUDENTS ARE EXPLORING THE WORLD!', live_participants: 'Explorers', live_stamps: 'Stamps', live_activities: 'Challenges completed',
   live_latest: 'Latest stamps', live_class_progress: 'Class progress', live_fullscreen: 'Full screen', a_student: 'An explorer',
   earned_stamp_from: 'earned a stamp from {country}', unlocked: 'unlocked {name}',
+  // avatars
+  choose_avatar: 'Choose my avatar', change_avatar: 'Change avatar', avatar_selected: 'Your new avatar', avatar_none: 'No avatar selected',
+  avatar_prompt: 'Pick an avatar for your passport!',
+  avatar_group_classic: 'Classic', avatar_group_cartoon: 'Cartoon', avatar_group_portrait: 'Portrait', avatar_group_fun: 'Fun faces',
+  err_invalid_avatar: 'Please choose one of the avatars shown.',
   // accessibility
   accessibility: 'Accessibility', large_text: 'Large text', high_contrast: 'High contrast', reduce_motion: 'Reduce animation',
   // errors from server
@@ -314,6 +319,10 @@ const ar: Dict = {
   live_headline: 'طلاب أجيال يستكشفون العالم!', live_participants: 'المستكشفون', live_stamps: 'الأختام', live_activities: 'التحديات المنجزة',
   live_latest: 'أحدث الأختام', live_class_progress: 'تقدّم الصفوف', live_fullscreen: 'ملء الشاشة', a_student: 'مستكشف',
   earned_stamp_from: 'حصل على ختم {country}', unlocked: 'فتح إنجاز {name}',
+  choose_avatar: 'اختر صورتي الرمزية', change_avatar: 'تغيير الصورة الرمزية', avatar_selected: 'صورتك الرمزية الجديدة', avatar_none: 'لم يتم اختيار صورة رمزية',
+  avatar_prompt: 'اختر صورة رمزية لجواز سفرك!',
+  avatar_group_classic: 'كلاسيكي', avatar_group_cartoon: 'كرتوني', avatar_group_portrait: 'بورتريه', avatar_group_fun: 'وجوه مضحكة',
+  err_invalid_avatar: 'يرجى اختيار إحدى الصور الرمزية المعروضة.',
   accessibility: 'إمكانية الوصول', large_text: 'نص كبير', high_contrast: 'تباين عالٍ', reduce_motion: 'تقليل الحركة',
   err_invalid_code: 'رمز QR غير معروف. تحقّق من الرمز أو اسأل مسؤول المحطة.',
   err_station_disabled: 'هذه المحطة مغلقة حالياً.', err_event_closed: 'انتهت هذه الفعالية.', err_event_not_started: 'لم تبدأ هذه الفعالية بعد.',
@@ -460,6 +469,10 @@ const he: Dict = {
   live_headline: 'תלמידי אג׳יאל חוקרים את העולם!', live_participants: 'חוקרים', live_stamps: 'חותמות', live_activities: 'אתגרים שהושלמו',
   live_latest: 'החותמות האחרונות', live_class_progress: 'התקדמות הכיתות', live_fullscreen: 'מסך מלא', a_student: 'חוקר/ת',
   earned_stamp_from: 'קיבל/ה חותמת מ{country}', unlocked: 'פתח/ה את {name}',
+  choose_avatar: 'בחירת האווטאר שלי', change_avatar: 'החלפת אווטאר', avatar_selected: 'האווטאר החדש שלך', avatar_none: 'לא נבחר אווטאר',
+  avatar_prompt: 'בחרו אווטאר לדרכון שלכם!',
+  avatar_group_classic: 'קלאסי', avatar_group_cartoon: 'מצויר', avatar_group_portrait: 'דיוקן', avatar_group_fun: 'פרצופים מצחיקים',
+  err_invalid_avatar: 'יש לבחור אחד מהאווטארים המוצגים.',
   accessibility: 'נגישות', large_text: 'טקסט גדול', high_contrast: 'ניגודיות גבוהה', reduce_motion: 'הפחתת אנימציה',
   err_invalid_code: 'קוד ה־QR לא מזוהה. בדקו את הקוד או פנו לאחראי התחנה.',
   err_station_disabled: 'התחנה סגורה כרגע.', err_event_closed: 'האירוע הסתיים.', err_event_not_started: 'האירוע עוד לא התחיל.',

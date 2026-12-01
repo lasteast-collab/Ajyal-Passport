@@ -207,6 +207,17 @@ await test('uploads: admins only, images/audio/video only, served back with type
   eq(new Uint8Array(got.body as ArrayBuffer).length, 4);
 });
 
+await test('avatars: students pick only from the approved set, and only their own', async () => {
+  eq((await rpc(student, 'set_my_avatar', { p_avatar: 'fun-07' })).data, '/avatars/fun-07.jpg');
+  eq((await rpc(student, 'get_passport')).data.student.avatar_url, '/avatars/fun-07.jpg');
+  eq((await rpc(student, 'set_my_avatar', { p_avatar: 'https://evil.example/x.jpg' })).error.message, 'invalid_avatar');
+  eq((await rpc(student, 'set_my_avatar', { p_avatar: '../../etc' })).error.message, 'invalid_avatar');
+  eq((await rpc({}, 'set_my_avatar', { p_avatar: 'fun-01' })).error.message, 'not_authenticated');
+  const others = await owner(`select count(*)::int n from profiles where avatar_url is not null`);
+  eq(others[0].n, 1, 'only the caller changed');
+  eq((await rpc(student, 'set_my_avatar', { p_avatar: '' })).data, null);
+});
+
 await test('logout clears the cookie', async () => {
   const r = await req('auth/logout', {}, student);
   assert(/Max-Age=0/.test(r.headers.get('set-cookie')!), 'cleared');
